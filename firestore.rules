@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function girisli() { return request.auth != null; }
+    function ben() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function aktif() { return girisli() && exists(/databases/$(db)/documents/users/$(request.auth.uid)) && ben().aktif == true; }
+    function yonetici() { return aktif() && ben().rol == 'admin'; }
+    function yazabilir() { return aktif() && ben().rol in ['admin', 'duzenleyici']; }
+
+    // İlk kurulum işareti: herkes okuyabilir (giriş ekranı kurulumu gösterip göstermeyeceğine bakar), yalnız bir kez oluşturulur.
+    match /ayar/kurulum {
+      allow read: if true;
+      allow create: if girisli() && request.resource.data.admin == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /users/{uid} {
+      allow read: if yonetici() || (girisli() && request.auth.uid == uid);
+      // Yönetici herkesi ekler; ilk kurulumda kişi kendini yönetici olarak, kurulum işaretiyle aynı anda ekler.
+      allow create: if yonetici()
+        || (girisli() && request.auth.uid == uid && request.resource.data.rol == 'admin'
+            && !exists(/databases/$(db)/documents/ayar/kurulum)
+            && getAfter(/databases/$(db)/documents/ayar/kurulum).data.admin == uid);
+      allow update: if yonetici() && uid != request.auth.uid;
+      allow delete: if false;
+    }
+    match /veri/{d} {
+      allow read: if aktif();
+      allow write: if yonetici();
+    }
+    match /kayit/{d} {
+      allow read: if aktif();
+      allow write: if yazabilir();
+    }
+  }
+}

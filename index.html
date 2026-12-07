@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sulama Ekim Geçmişi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231d5e2a'/%3E%3Cpath d='M3 11c3-1 4-5 10-6-2 5-5 7-10 6z' fill='%23b9e3a8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, mühendislik paftası gibi; sayılar net
+   IDEA: kadastro paftası + ekim lejantı — harita sayfanın kendisi, yan panel lejant gibi
+   PICTURE: parsel haritası, ekin renkleriyle boyanıyor
+   COLOUR and TYPE: Overpass; kara #fbfbf2, mürekkep #13242e, hat macenta #d6127e, gece #0d1c24
+   LAYOUT: harita tam yükseklik, sağda lejant paneli; 900px altında panel haritanın altına */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6eef0);--mut:light-dark(#5b6b73,#93a6ad);--line:light-dark(#d9d9cc,#24404c);--card:light-dark(#fff,#12262f);--acc:#d6127e;--sea:light-dark(#eef3ea,#0a1820)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(22px,2.6vw,30px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 10px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button.on{background:var(--ink);color:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 460px;height:100vh}
+#map{background:var(--sea);height:100%}
+.side{overflow:auto;border-left:1px solid var(--line);padding:18px 18px 40px;background:var(--bg)}
+.sub{color:var(--mut);font-size:13px;margin:6px 0 14px}
+.sec{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.sec h2{font-size:15px;margin:0 0 8px;font-weight:800}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+.kpi b{display:block;font-size:20px;font-weight:800;white-space:nowrap}.kpi span{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1px solid #0003}
+.crops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.crops button{display:flex;align-items:center;justify-content:flex-start;gap:6px;font-weight:600;font-size:14px;min-height:40px;text-align:left}
+.crops button.on{outline:3px solid var(--acc);background:var(--card);color:var(--ink)}
+.info select{width:100%;padding:4px 6px}.info td{padding:3px 2px}.per{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px;display:grid;gap:8px}.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.pin{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.nav{display:grid;grid-template-columns:44px 1fr 44px auto;gap:6px;align-items:center}.nav b{text-align:center;font-size:17px}.info table{table-layout:fixed}.rec{border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:6px}.rec .r1,.rec .r2{display:grid;gap:6px;align-items:center}.rec .r1{grid-template-columns:14px minmax(0,1fr) auto 64px 36px}.rec .r2{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);margin-top:6px}.rec button{min-height:34px;padding:2px 8px}.rec .sw{margin:0}.info input[type=month]{font-size:14px}.info{overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}
+.lyr label{display:flex;gap:8px;align-items:center;font-size:14px;min-height:30px}
+.lyr input{min-height:auto;width:18px;height:18px}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+.pct input{width:70px;min-height:32px;padding:2px 6px;text-align:right}
+.note{font-size:12px;color:var(--mut)}
+#load{position:absolute;z-index:999;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--line);padding:14px 18px;border-radius:10px;font-weight:600}
+.leaflet-container{font:inherit}
+@media(max-width:900px){.app{grid-template-columns:1fr;height:auto}#map{height:62vh}.side{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<style>
+#gate{position:fixed;inset:0;z-index:5000;background:var(--bg);display:grid;place-items:center;padding:16px}
+#gate .box{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:10px}
+#gate h1{font-size:26px}#gate input{width:100%}
+#gate .err{color:#c0392b;font-size:14px;min-height:1.2em}
+.ubar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px;font-size:14px}
+.ubar b{font-weight:700}.ubar .sp{flex:1}
+dialog.dlg{border:1px solid var(--line);border-radius:12px;padding:0;background:var(--bg);color:var(--ink);width:min(820px,96vw);max-height:88vh}
+dialog.dlg::backdrop{background:#0008}
+#tUsr td,#tUsr th{padding:5px 4px}#tUsr select{min-height:34px;padding:2px 6px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.grid2 label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+body.ro .edit{display:none!important}
+</style>
+<div id="gate">
+ <form class="box" id="fLogin" autocomplete="on">
+  <h1>Sulama ekim geçmişi</h1>
+  <p class="note" id="gMsg" style="margin:0">Kullanıcı adı ve şifrenizle giriş yapın.</p>
+  <label class="note" for="gU">Kullanıcı adı</label><input id="gU" autocomplete="username" required>
+  <label class="note" for="gP">Şifre</label><input id="gP" type="password" autocomplete="current-password" required>
+  <div id="gP2w" style="display:none"><label class="note" for="gP2">Şifre (tekrar)</label><input id="gP2" type="password" autocomplete="new-password"></div>
+  <div class="err" id="gErr" role="alert"></div>
+  <button type="submit" id="gBtn">Giriş</button>
+ </form>
+</div>
+<dialog id="dAdm" class="dlg" aria-labelledby="dAdmH">
+ <div class="dh"><h2 id="dAdmH">Yönetim</h2><button id="bAdmX" aria-label="Kapat">✕</button></div>
+ <div class="db">
+  <h3 style="margin:0 0 8px">Kullanıcılar</h3>
+  <div style="overflow:auto"><table id="tUsr"></table></div>
+  <h3 style="margin:16px 0 8px">Yeni kullanıcı</h3>
+  <form id="fNew" class="grid2">
+   <label>Kullanıcı adı<input id="nU" required pattern="[a-zA-Z0-9._-]{3,30}" title="3-30 karakter: harf, rakam, nokta, tire, alt çizgi"></label>
+   <label>Ad soyad<input id="nAd"></label>
+   <label>Şifre (en az 6 karakter)<input id="nP" type="password" minlength="6" required autocomplete="new-password"></label>
+   <label>Yetki<select id="nR"><option value="duzenleyici">Düzenleyici</option><option value="izleyici">İzleyici (salt okunur)</option><option value="admin">Yönetici</option></select></label>
+   <div style="align-self:end"><button type="submit">Kullanıcı ekle</button></div>
+  </form>
+  <p class="note" id="nMsg"></p>
+  <h3 style="margin:16px 0 8px">Parsel verisi</h3>
+  <p class="note" style="margin:0 0 6px">Parsel geometrisi (data.json) veritabanında tutulur, GitHub'a konmaz. Güncellemek için yeni data.json dosyasını seçin.</p>
+  <div class="row"><input type="file" id="fData" accept=".json,application/json"><button id="bData">Yükle</button></div>
+  <p class="note" id="dMsg"></p>
+ </div>
+</dialog>
+<dialog id="dPw" class="dlg" aria-labelledby="dPwH" style="width:min(420px,96vw)">
+ <div class="dh"><h2 id="dPwH">Şifre değiştir</h2><button id="bPwX" aria-label="Kapat">✕</button></div>
+ <form class="db" id="fPw" style="display:grid;gap:8px">
+  <label class="note" for="pO">Mevcut şifre</label><input id="pO" type="password" required autocomplete="current-password">
+  <label class="note" for="pN">Yeni şifre (en az 6 karakter)</label><input id="pN" type="password" minlength="6" required autocomplete="new-password">
+  <button type="submit">Değiştir</button><p class="note" id="pMsg"></p>
+ </form>
+</dialog>
+<div class="app">
+ <div style="position:relative"><div id="map"></div><div id="load">Harita verisi yükleniyor…</div></div>
+ <aside class="side">
+  <div class="ubar"><span>Kullanıcı: <b id="uAd">–</b> · <span id="uRol"></span></span><span class="sp"></span><button id="bAdm" style="display:none">Yönetim</button><button id="bPw">Şifre</button><button id="bOut2">Çıkış</button></div>
+  <h1>Sulama alanı ekim geçmişi</h1>
+  <p class="sub">Sulama alanı = yeşil parseller (başlangıçta 6.795). Her parsel için ekim kayıtları (ekin, ekim ay/yıl – hasat ay/yıl, verim %) tutulur. Harita seçilen dönemde (ay, 3 ay ya da yıl) tarlada olan ekini gösterir; dönemler arasında ‹ › ya da ← → tuşlarıyla gezinebilir, "Oynat" ile kayıtların başından sonuna izleyebilirsiniz. Rapor da aynı döneme göre hazırlanır.</p>
+  <div class="per">
+   <div class="seg" role="group" aria-label="Renklendirme dönemi"><button data-pm="ay">Aylık</button><button data-pm="ceyrek">3 aylık</button><button data-pm="yil">Yıllık</button><button data-pm="ozel">Özel</button></div>
+   <div class="nav"><button id="pPrev" aria-label="Önceki dönem">‹</button><b id="pLab" aria-live="polite">–</b><button id="pNext" aria-label="Sonraki dönem">›</button><button id="pPlay" aria-pressed="false">▶ Oynat</button></div>
+   <div class="pin"><label class="note" for="vA">Başlangıç</label><input type="month" id="vA" aria-label="Dönem başlangıcı"><label class="note" for="vB">Bitiş</label><input type="month" id="vB" aria-label="Dönem bitişi"></div><p class="note" style="margin:0">Başlangıç/bitiş girince dönem "Özel" olur; rapor ve renklendirme bu döneme göre yapılır.</p>
+  </div>
+  <div class="kpi"><div><b id="kAta">–</b><span>dönemde ekili parsel</span></div><div><b id="kHa">–</b><span>dönemde ekili alan (ha)</span></div><div><b id="kSu">–</b><span>dönem hasadı su ihtiyacı (bin m³)</span></div></div>
+
+
+  <div class="sec edit"><h2>Ekin fırçası</h2>
+   <p class="note" style="margin:0 0 8px">Ekini ve ekim ayını seçip parsellere tıklayın: parselin geçmişine yeni bir ekim kaydı eklenir (hasat = ekim + ekinin süresi). "Sulamaya dahil et / Sulamadan çıkar" fırçaları parseli sulama alanına ekler ya da çıkarır.</p>
+   <div class="row" style="margin-bottom:8px"><label class="note" for="bDate">Fırça ekim ayı</label><input type="month" id="bDate" aria-label="Fırça ekim ayı"></div>
+   <div class="crops" id="crops"></div>
+   <div class="row" style="margin-top:8px"><button id="bNone">Fırçayı kapat</button><button id="bSet">⚙ Ekin ayarları</button></div>
+  </div>
+
+  <div class="sec"><h2>Seçim ve ekim geçmişi</h2>
+   <div class="row"><button id="bMulti" aria-pressed="false">Çoklu seçim: kapalı</button><button id="bSelClr">Seçimi temizle</button></div>
+   <p class="note" style="margin:6px 0 8px">Tek parselde geçmişin tamamı düzenlenir. Çoklu seçimde girilen kayıt seçili parsellerin hepsine eklenir.</p>
+   <div class="info" id="info">Haritada bir parsele tıklayın.</div>
+  </div>
+
+  <div class="sec edit"><h2>Toplu kayıt</h2>
+   <div class="row"><select id="sMah" aria-label="Mahalle"></select><select id="sCrop" aria-label="Ekin"></select><button id="bMah">Mahalleye ekim kaydı ekle</button></div>
+   <p class="note" style="margin:6px 0 0">Ekim ayı olarak "Fırça ekim ayı" kullanılır.</p>
+   <details style="margin-top:10px"><summary>Oranlara göre otomatik dağıt</summary>
+    <p class="note">Her ekin için alan yüzdesi girin. Seçili mahalledeki (ya da tümündeki) sulama parsellerine, fırça ekim ayıyla, alan ağırlıklı ve tekrarlanabilir bir sırayla ekim kaydı eklenir. Hazır oranlar örnektir.</p>
+    <table class="pct" id="pct"></table>
+    <div class="row" style="margin-top:8px"><label class="note"><input type="checkbox" id="cOnly" checked style="width:18px;height:18px;min-height:auto"> Yalnız o ayda ekili olmayan parseller</label></div>
+    <div class="row" style="margin-top:6px"><button id="bAutoM">Seçili mahalleye</button><button id="bAutoA">Tüm sulama alanına</button></div>
+   </details>
+   <div class="row" style="margin-top:10px"><button id="bUndo">Geri al</button><button id="bClr">Tüm kayıtları sil</button><button id="bReset">Sulama alanını ilk haline döndür</button></div>
+  </div>
+
+  <div class="sec"><h2 id="hSum">Yıl özeti</h2><div style="overflow:auto"><table id="tSum"></table></div>
+   <p class="note">Hasat sütunları hasadı dönem içine düşen kayıtları sayar. Su = parsel alanı × net sulama ihtiyacı (mm = m³/da). Üretim = alan (da) × referans verim (kg/da) × verim %. Mm, kg/da ve süre (ay) değerleri Marmara için yaklaşık başlangıç değerleridir; "Ekin ayarları" penceresinden düzenlenebilir.</p><div class="row edit"><button id="bSet2">⚙ Ekin ayarları</button></div></div>
+
+  <div class="sec"><h2 id="hMah">Mahalle × ekin (ha)</h2><div style="overflow:auto"><table id="tMah"></table></div></div>
+
+  <div class="sec"><h2>Katmanlar</h2><div class="lyr" id="lyr"></div>
+   <label class="note" for="op" style="display:block;margin-top:8px">Alan dolgusu saydamlığı: <b id="opv">%65</b></label><input type="range" id="op" min="0" max="100" value="35" style="width:100%;min-height:auto;padding:0" aria-label="Dolgu opaklığı">
+   <div class="row" style="margin-top:6px"><input id="q" placeholder="Ada/parsel ara, ör. 147/48" aria-label="Parsel ara" style="flex:1"><button id="bQ">Bul</button></div></div>
+
+  <div class="sec"><h2>Dışa aktar</h2><div class="row"><button id="bCsv">Tüm kayıtlar CSV indir</button><button id="bCopy">Tüm kayıtlar CSV kopyala</button><button id="bRep">Dönem raporu CSV indir</button><button id="bRepC">Dönem raporu kopyala</button></div><div class="row" style="margin-top:8px"><button id="bXls">Excel rapor (.xlsx)</button><button id="bDxf">DXF dışa aktar</button><button id="bKml">KML dışa aktar</button></div><p class="note" style="margin:6px 0 0">DXF ve KML sulama parsellerini seçili dönemde tarladaki ekine göre katmanlara ayırır. DXF koordinatları TUREF/TM30 (EPSG:5254), KML koordinatları WGS84'tür. Excel: dönem raporu, mahalle × ekin, parsel bazında ekim kayıtları ve ekin ayarları.</p><div class="row" style="display:none"></div><p class="note" id="sv">Kayıtlar veritabanında saklanır.</p></div>
+  <p class="note" style="margin-top:18px">Kaynak: 2027_BORU_ÇALIŞMASI.dgn (SULANAN_PARSEL), KANDIRA.DGN ve IZMIT.DGN kadastro parselleri (sulama alanı çevresindeki 40.450 parsel), KIRSAL_YERLESIM_ALANLARI.DGN, MSUYU_* hatları. Koordinatlar TUREF/TM30'dan dönüştürülmüştür. Altlık: Esri World Imagery + yol/yer adı katmanları (hibrit).</p>
+ </aside>
+</div>
+<style>
+dialog#dSet{border:1px solid var(--line);border-radius:12px;padding:0;background:var(--bg);color:var(--ink);width:min(860px,96vw);max-height:88vh}
+dialog#dSet::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.dh h2{margin:0;font-size:19px}
+.db{padding:12px 16px;overflow:auto;max-height:calc(88vh - 140px)}
+.df{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line)}
+#tSet td{padding:4px 3px;vertical-align:middle}#tSet input{width:100%;min-height:36px;padding:4px 6px;font-size:15px}
+#tSet input[type=color]{width:44px;padding:2px}#tSet input[type=number]{text-align:right}
+#tSet .used{font-size:12px;color:var(--mut);white-space:nowrap}
+</style>
+<dialog id="dSet" aria-labelledby="dSetH">
+ <div class="dh"><h2 id="dSetH">Ekin ayarları</h2><button id="bSetX" aria-label="Kapat">✕</button></div>
+ <div class="db">
+  <p class="note" style="margin:0 0 10px">Ekin ekleyin, silin ya da adını, rengini, süresini, net sulama suyu ihtiyacını (mm = m³/da) ve referans verimini (kg/da) değiştirin. Değişiklikler hemen uygulanır ve kaydedilir. Kayıtlarda kullanılan bir ekin silinirse o kayıtlar da silinir.</p>
+  <div style="overflow:auto"><table id="tSet"></table></div>
+ </div>
+ <div class="df"><button id="bCAdd">+ Yeni ekin</button><button id="bCDef">Varsayılan listeye dön</button><span class="note" id="setMsg" style="align-self:center"></span><span style="flex:1"></span><button id="bSetOk">Tamam</button></div>
+</dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+{
+// ad, renk, net su mm, ref verim kg/da, süre ay
+const CROPS0=[
+ ['Buğday','#e3b23c',100,400,8],['Arpa','#c9a227',80,380,8],['Mısır','#f28c28',450,900,5],['Silajlık mısır','#d9661f',400,5500,4],
+ ['Fasulye','#7a9e3b',350,1500,3],['Marul','#9be15d',250,3000,2],['Domates','#e4483f',500,6000,5],['Biber','#b8302a',450,3000,5],
+ ['Patates','#a0785a',400,3000,4],['Yonca','#3c8d5a',700,1000,12],['Ayçiçeği','#f5d33f',300,250,5],['Fındık','#7b5131',250,120,12],
+ ['Meyve bahçesi','#c0569b',450,2000,12],['Nadas','#bdb6a6',0,0,6]];
+let CROPS=CROPS0.map(c=>({n:c[0],c:c[1],w:c[2],y:c[3],m:c[4]}));
+const LIVE=()=>CROPS.map((c,k)=>k).filter(k=>!CROPS[k].del);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt=(v,d=0)=>v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const $=id=>document.getElementById(id);
+const now=new Date(),TODAY=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+const addM=(ym,n)=>{let [y,m]=ym.split('-').map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+'-'+String(m).padStart(2,'0')};
+const okYM=s=>/^\d{4}-\d{2}$/.test(s||'');
+const trYM=s=>okYM(s)?s.slice(5)+'/'+s.slice(0,4):'—';
+// H[i] = [[cropIndex,'YYYY-MM' ekim,'YYYY-MM' hasat, verim%], ...]
+let LAST=null,D,H={},X={},SHS=true,SHO=true,hist=[],brush=null,multi=false,SEL=new Set(),cur=null,lyrs={},PL=[],OP=0.35,db=null,dl=null,dirty=false,VD=TODAY,PM='ay',PLAY=null,PA=TODAY,PB=TODAY;
+const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function per(){if(PM==='ozel')return PA<=PB?[PA,PB]:[PB,PA];const [y,m]=VD.split('-').map(Number);if(PM==='yil')return [y+'-01',y+'-12'];if(PM==='ceyrek'){const q=Math.floor((m-1)/3);const a=y+'-'+String(q*3+1).padStart(2,'0');return [a,addM(a,2)]}return [VD,VD]}
+function perLab(){if(PM==='ozel'){const [a,b]=per();const f=x=>AYLAR[+x.slice(5)-1].slice(0,3)+' '+x.slice(0,4);return f(a)+' – '+f(b)}const [y,m]=VD.split('-').map(Number);if(PM==='yil')return String(y);if(PM==='ceyrek'){const q=Math.floor((m-1)/3);return y+' · '+(q+1)+'. çeyrek ('+AYLAR[q*3].slice(0,3)+'–'+AYLAR[q*3+2].slice(0,3)+')'}return AYLAR[m-1]+' '+y}
+const ymN=s=>{const [y,m]=s.split('-').map(Number);return y*12+m};
+const ILCE=['KANDIRA','İZMİT'];
+const map=L.map('map',{preferCanvas:true,zoomSnap:.5,attributionControl:true});
+const R=L.canvas({padding:.3,tolerance:3});
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const hibrit=L.layerGroup([L.tileLayer(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Uydu: Esri, Maxar, Earthstar Geographics'}),L.tileLayer(ESRI+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19}),L.tileLayer(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19})]).addTo(map);
+L.control.layers({'Hibrit (uydu + yol/yer adları)':hibrit,'Altlıksız':L.layerGroup()},null,{position:'topleft'}).addTo(map);
+function dec(a){const o=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([y/1e7,x/1e7])}return o}
+const isS=i=>(i in X)?X[i]:D.p[i][0]===1;
+const active=(i,ym)=>(H[i]||[]).filter(r=>r[1]<=ym&&ym<=r[2]);
+const inPer=(i)=>{const [a,b]=per();return (H[i]||[]).filter(r=>r[1]<=b&&r[2]>=a).map(r=>[r,Math.min(ymN(r[2]),ymN(b))-Math.max(ymN(r[1]),ymN(a))+1]).sort((x,y)=>y[1]-x[1]).map(x=>x[0])};
+const overlaps=l=>{const s=[...l].sort((a,b)=>a[1]<b[1]?-1:1);for(let j=1;j<s.length;j++)if(s[j][1]<=s[j-1][2])return true;return false};
+const INV={renderer:null,weight:0,opacity:0,fill:true,fillOpacity:0,dashArray:null};
+const vis=i=>isS(i)?SHS:SHO;
+function style(i){const st=style0(i);if(!('opacity' in st))st.opacity=1;st.fill=true;if(!('dashArray' in st))st.dashArray=null;return st}
+function style0(i){const f=D.p[i],s=SEL.has(i);
+ if(!vis(i)&&!s)return Object.assign({},INV,{renderer:R});
+ if(isS(i)){const a=inPer(i);const c=a.length?CROPS[a[0][0]]:null;const two=a.length>1;
+  return {renderer:R,weight:s?3:(two?1.6:.6),color:s?'#00e5ff':(two?'#ffffff':'#1d5e2a'),dashArray:two&&!s?'4 3':null,fillColor:c?c.c:'#b9e3a8',fillOpacity:c?OP:OP*.4}}
+ if(s)return {renderer:R,weight:3,color:'#00e5ff',fill:true,fillOpacity:0,dashArray:null};
+ if(f[0]===2)return {renderer:R,weight:.7,color:'#c4561f',fill:true,fillOpacity:0,dashArray:'3 3'};
+ return {renderer:R,weight:.5,color:'#8f9a8e',fill:true,fillOpacity:0,dashArray:null}}
+function restyle(ids){ids.forEach(i=>PL[i]&&PL[i].setStyle(style(i)))}
+const PARAMS=()=>JSON.stringify(CROPS.map(c=>[c.w,c.y,c.m,c.n,c.c,c.del?1:0]));
+function applyP(P){if(!Array.isArray(P)||!P.length)return;if(P.every(v=>Array.isArray(v)&&v.length>=6)){CROPS=P.map(v=>({w:+v[0]||0,y:+v[1]||0,m:Math.max(1,+v[2]||1),n:String(v[3]||'Ekin'),c:/^#[0-9a-f]{6}$/i.test(v[4])?v[4]:'#888888',del:!!v[5]}));return}
+ P.forEach((v,k)=>{if(CROPS[k]&&Array.isArray(v)){CROPS[k].w=+v[0]||0;CROPS[k].y=+v[1]||0;CROPS[k].m=Math.max(1,+v[2]||CROPS[k].m)}})}
+const toId=o=>{const r={};for(const i in o)r[D.p[i][6]]=o[i];return r};
+const fromId=o=>{const r={};for(const k in (o||{})){const i=IDX[k];if(i!=null)r[i]=o[k]}return r};
+let IDX={};
+function save(){if(!dirty){dirty=true;$('sv').textContent='Kaydediliyor…';setTimeout(push,1200)}}
+
+const NSH=32,shOf=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return h%NSH};
+let SYNC={},PSYNC='',ROL='',RO=true,FDB=null,FAUTH=null,UNSUB=null;
+const ent=i=>{const h=H[i],x=(i in X)?X[i]:undefined;return (h||x!==undefined)?JSON.stringify({h:h||null,x:x===undefined?null:x}):''};
+async function push(){dirty=false;if(RO||!FDB)return;
+ const ch={};const seen=new Set(Object.keys(H).concat(Object.keys(X)).map(Number));
+ Object.keys(SYNC).forEach(id=>{const i=IDX[id];if(i!=null)seen.add(i)});
+ seen.forEach(i=>{const id=D.p[i][6],v=ent(i);if((SYNC[id]||'')!==v)(ch[shOf(id)]=ch[shOf(id)]||{})[id]=v});
+ try{for(const k of Object.keys(ch)){const ref=FDB.collection('kayit').doc('s'+k);
+   await FDB.runTransaction(async t=>{const d=await t.get(ref);const m=d.exists?JSON.parse(d.data().m||'{}'):{};
+    Object.entries(ch[k]).forEach(([id,v])=>{if(v)m[id]=JSON.parse(v);else delete m[id]});
+    t.set(ref,{m:JSON.stringify(m),t:firebase.firestore.FieldValue.serverTimestamp(),u:FAUTH.currentUser.uid})});
+   Object.entries(ch[k]).forEach(([id,v])=>{if(v)SYNC[id]=v;else delete SYNC[id]})}
+  const P=PARAMS();if(P!==PSYNC){await FDB.collection('kayit').doc('meta').set({P,t:firebase.firestore.FieldValue.serverTimestamp()});PSYNC=P}
+  $('sv').textContent='Kaydedildi ('+new Date().toLocaleTimeString('tr-TR')+').'}
+ catch(e){console.error(e);$('sv').textContent='Kaydedilemedi: '+e.message+' — bağlantıyı kontrol edin.'}}
+function fireSync(){if(UNSUB)UNSUB();let first=true;
+ UNSUB=FDB.collection('kayit').onSnapshot(q=>{if(q.metadata.hasPendingWrites||dirty)return;const ids=new Set();
+  q.docChanges().forEach(c=>{const d=c.doc;if(d.id==='meta'){const P=d.data().P;if(P&&P!==PARAMS()){applyP(JSON.parse(P));PSYNC=P;cropBtns();pctTable()}else PSYNC=P||'';return}
+   const k=+d.id.slice(1);Object.keys(SYNC).filter(id=>shOf(id)===k).forEach(id=>{const i=IDX[id];if(i!=null){delete H[i];delete X[i];ids.add(i)}delete SYNC[id]});
+   if(c.type==='removed')return;const m=JSON.parse(d.data().m||'{}');
+   Object.entries(m).forEach(([id,v])=>{const i=IDX[id];SYNC[id]=JSON.stringify(v);if(i==null)return;if(v.h)H[i]=v.h;else delete H[i];if(v.x!==null&&v.x!==undefined)X[i]=v.x;else delete X[i];ids.add(i)})});
+  restyle([...ids]);summary();editor();$('sv').textContent=first?'Kayıtlar veritabanından yüklendi.':'Başka bir kullanıcının değişikliği alındı.';first=false},
+  e=>{$('sv').textContent='Veritabanı dinlenemiyor: '+e.message})}
+async function veriYukle(){$('load').textContent='Parsel verisi indiriliyor…';const m=await FDB.collection('veri').doc('meta').get();
+ if(!m.exists)throw new Error('Parsel verisi veritabanında yok.');const n=m.data().n;let t='';
+ for(let k=0;k<n;k++){$('load').textContent='Parsel verisi indiriliyor… '+(k+1)+'/'+n;const d=await FDB.collection('veri').doc('p'+k).get();if(!d.exists)throw new Error('Parsel verisi eksik (parça '+k+').');t+=d.data().s}
+ return JSON.parse(t)}
+function load(){D.p.forEach((f,i)=>IDX[f[6]]=i);
+ try{const o=localStorage.getItem('sulama-op');if(o!=null){OP=+o;$('op').value=Math.round(OP*100);$('opv').textContent='%'+Math.round(100-OP*100)}}catch(e){}}
+function snap(ids){hist.push(ids.map(i=>[i,H[i]?JSON.parse(JSON.stringify(H[i])):null,(i in X)?X[i]:undefined]));if(hist.length>50)hist.shift()}
+function done(ids){restyle(ids);save();summary();editor()}
+function setS(ids,v){if(RO){$('sv').textContent='Salt okunur kullanıcısınız: düzenleme yetkiniz yok.';return}snap(ids);ids.forEach(i=>{if((D.p[i][0]===1)===v)delete X[i];else X[i]=v;if(!v)delete H[i]});done(ids)}
+function change(ids,fn){if(RO){$('sv').textContent='Salt okunur kullanıcısınız: düzenleme yetkiniz yok.';return}ids=ids.filter(isS);if(!ids.length)return;snap(ids);
+ ids.forEach(i=>{const r=fn((H[i]||[]).map(e=>e.slice()),i);if(r&&r.length)H[i]=r.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);else delete H[i]});done(ids)}
+const rec=(k,ek)=>[k,ek,addM(ek,CROPS[k].m-1),100];
+function bDate(){const v=$('bDate').value;return okYM(v)?v:VD}
+function brushApply(ids){if(brush==null)return;
+ if(brush===-2)return setS(ids,true);
+ if(brush===-3)return setS(ids,false);
+ const ek=bDate();
+ if(brush===-1)return change(ids,l=>l.filter(r=>!(r[1]<=ek&&ek<=r[2])));
+ change(ids,l=>l.some(r=>r[0]===brush&&r[1]===ek)?l:[...l,rec(brush,ek)])}
+function cropBtns(){$('crops').innerHTML=LIVE().map(k=>[CROPS[k],k]).map(([c,k])=>`<button data-k="${k}" class="${brush===k?'on':''}"><span class="sw" style="background:${c.c}"></span>${esc(c.n)}</button>`).join('')+
+ `<button data-k="-1" class="${brush===-1?'on':''}"><span class="sw" style="background:#fff"></span>O aydaki kaydı sil</button>`+
+ `<button data-k="-2" class="${brush===-2?'on':''}"><span class="sw" style="background:#b9e3a8;border-color:#1d5e2a"></span>Sulamaya dahil et</button>`+
+ `<button data-k="-3" class="${brush===-3?'on':''}"><span class="sw" style="background:transparent;border:2px dashed #8f9a8e"></span>Sulamadan çıkar</button>`;
+ $('sCrop').innerHTML=LIVE().map(k=>`<option value="${k}">${esc(CROPS[k].n)}</option>`).join('')}
+function pctTable(){const P={'Buğday':30,'Mısır':20,'Fasulye':10,'Marul':5,'Domates':10,'Biber':5,'Yonca':10,'Fındık':10};
+ $('pct').innerHTML='<tr><th>Ekin</th><th class="n">%</th></tr>'+LIVE().map(k=>[CROPS[k],k]).map(([c,k])=>`<tr><td><span class="sw" style="background:${c.c}"></span>${esc(c.n)}</td><td class="n"><input type="number" min="0" max="100" step="1" data-p="${k}" value="${P[c.n]||0}" aria-label="${esc(c.n)} yüzde"></td></tr>`).join('')}
+const cropSel=(k,attr)=>`<select ${attr} aria-label="Ekin">${CROPS.map((c,j)=>[c,j]).filter(([c,j])=>!c.del||j===k).map(([c,j])=>`<option value="${j}" ${j===k?'selected':''}>${esc(c.n)}</option>`).join('')}</select>`;
+const mIn=(v,attr,lab)=>`<input type="month" value="${esc(v)}" ${attr} aria-label="${lab}" style="width:100%;min-height:34px;padding:2px 4px;font-size:14px">`;
+const nIn=(v,attr,lab)=>`<input type="number" min="0" max="300" step="5" value="${v}" ${attr} aria-label="${lab}" style="width:100%;min-height:34px;padding:2px 4px;text-align:right;font-size:14px">`;
+function editor(){const box=$('info');
+ if(!multi&&cur==null){box.textContent='Haritada bir parsele tıklayın.';return}
+ let head='';const tg=multi?[...SEL]:[cur];
+ if(multi){const a=tg.reduce((s,i)=>s+D.p[i][4],0),ns=tg.filter(isS).length;
+  head=`<b>${fmt(tg.length)} parsel seçili</b> · ${fmt(a/1e4,2)} ha · ${fmt(ns)} tanesi sulamada`+(tg.length?`<div class="row" style="margin-top:6px"><button id="bIn">Seçilileri sulamaya dahil et</button><button id="bOut">Seçilileri sulamadan çıkar</button></div>`:'<br><span class="note">Haritada parsellere tıklayarak seçin.</span>')}
+ else{const f=D.p[cur];const st=isS(cur)?'Sulama alanında':(f[0]===2?'Sulama dışı (kırsal yerleşim)':'Sulama dışı');const man=(cur in X)?' (elle değiştirildi)':'';
+  head=`<b>${esc(f[3]||'(etiketsiz)')}</b> · ${esc(ILCE[f[1]])} / ${esc(D.mah[f[2]])}<br>Alan: ${fmt(f[4])} m² (${fmt(f[4]/1e4,2)} ha) · ${esc(st+man)}<div class="row" style="margin-top:6px">${isS(cur)?'<button id="bOut">Sulama alanından çıkar</button>':'<button id="bIn">Sulama alanına dahil et</button>'}</div>`}
+ const wire=()=>{const bi=$('bIn'),bo=$('bOut');if(bi)bi.onclick=()=>setS(tg,true);if(bo)bo.onclick=()=>setS(tg,false)};
+ const T=tg.filter(isS);if(!T.length){box.innerHTML=head;wire();return}
+ const k0=(brush!=null&&brush>=0)?brush:0,ek0=bDate();
+ const form=`<div style="margin-top:10px;font-weight:700">Yeni ekim kaydı</div><table style="margin-top:4px"><colgroup><col><col style="width:30%"><col style="width:30%"></colgroup><tr><th>Ekin</th><th>Ekim</th><th>Hasat</th></tr><tr><td>${cropSel(k0,'id="nK"')}</td><td>${mIn(ek0,'id="nE"','Ekim ayı')}</td><td>${mIn(addM(ek0,CROPS[k0].m-1),'id="nH"','Hasat ayı')}</td></tr></table>`+
+  `<div class="row" style="margin-top:6px"><label class="note" for="nV">Verim %</label><input type="number" id="nV" min="0" max="300" step="5" value="100" style="width:80px"><button id="bAddRec">${multi?'Seçili '+fmt(T.length)+' parsele ekle':'Kaydı ekle'}</button></div>`;
+ let tbl='';
+ if(!multi){const l=H[cur]||[];
+  tbl=`<div style="margin-top:10px;font-weight:700">Ekim geçmişi (${l.length} kayıt)</div>`+(l.length?l.map((r,j)=>`<div class="rec"${(()=>{const [a,b]=per();return r[1]<=b&&r[2]>=a})()?' style="background:color-mix(in srgb,'+CROPS[r[0]].c+' 22%,transparent)"':''}><div class="r1"><span class="sw" style="background:${CROPS[r[0]].c}"></span>${cropSel(r[0],`data-j="${j}" data-f="0"`)}<label class="note">Verim %</label>${nIn(r[3],`data-j="${j}" data-f="3"`,'Verim yüzdesi')}<button data-del="${j}" aria-label="Kaydı sil">×</button></div><div class="r2"><label class="note">Ekim</label>${mIn(r[1],`data-j="${j}" data-f="1"`,'Ekim ayı')}<label class="note">Hasat</label>${mIn(r[2],`data-j="${j}" data-f="2"`,'Hasat ayı')}</div></div>`).join(''):'<p class="note" style="margin:4px 0">Henüz kayıt yok.</p>')+
+   (overlaps(l)?'<p class="note" style="color:#c0392b;margin:4px 0">Uyarı: bu parselde tarihleri çakışan kayıtlar var.</p>':'')+
+   (l.some(r=>r[2]<r[1])?'<p class="note" style="color:#c0392b;margin:4px 0">Uyarı: hasadı ekimden önce olan kayıt var.</p>':'')}
+ box.innerHTML=head+tbl+form;wire();
+ $('nK').onchange=()=>{const e=$('nE').value;if(okYM(e))$('nH').value=addM(e,CROPS[+$('nK').value].m-1)};
+ $('nE').onchange=()=>{const e=$('nE').value;if(okYM(e))$('nH').value=addM(e,CROPS[+$('nK').value].m-1)};
+ $('bAddRec').onclick=()=>{const k=+$('nK').value,e=$('nE').value,h=$('nH').value,v=Math.max(0,+$('nV').value||0);if(!okYM(e)||!okYM(h)){$('nE').focus();return}change(T,l=>[...l,[k,e,h,v]])};
+ box.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{const j=+el.dataset.j,f=+el.dataset.f;const val=f===1||f===2?el.value:Math.max(0,+el.value||0);if((f===1||f===2)&&!okYM(val))return;
+  change([cur],l=>{l[j][f]=val;if(f===0||f===1){}return l})});
+ box.querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>change([cur],l=>{l.splice(+el.dataset.del,1);return l}))}
+function summary(){const [pa,pb]=per();const S=CROPS.map(()=>({n:0,a:0,vw:0,ea:0})),M={};let na=0,ha=0,su=0,ton=0,ns=0,tot=0,nrec=0;
+ D.p.forEach((f,i)=>{if(!isS(i))return;ns++;tot+=f[4];const l=H[i]||[];nrec+=l.length;
+  const ov=l.filter(r=>r[1]<=pb&&r[2]>=pa);if(ov.length){na++;ha+=f[4]}
+  const m=D.mah[f[2]];M[m]=M[m]||{};
+  ov.forEach(r=>{S[r[0]].ea+=f[4];M[m][r[0]]=(M[m][r[0]]||0)+f[4]});
+  l.forEach(r=>{if(r[2]<pa||r[2]>pb)return;const s=S[r[0]];s.n++;s.a+=f[4];s.vw+=f[4]*r[3]})});
+ S.forEach((s,k)=>{su+=s.a/1000*CROPS[k].w;ton+=s.vw/100/1000*CROPS[k].y/1000});LAST={S,M,pa,pb};
+ $('kAta').textContent=fmt(na);$('kHa').textContent=fmt(ha/1e4,1);$('kSu').textContent=fmt(su/1000,0);
+ const L_=perLab();$('hSum').textContent='Dönem raporu: '+L_;$('hMah').textContent='Mahalle × ekin, dönemde ekili alan (ha): '+L_;
+ const inp=(k,f,v)=>fmt(v);
+ $('tSum').innerHTML='<tr><th>Ekin</th><th class="n">Dönemde ekili (ha)</th><th class="n">Hasat kaydı</th><th class="n">Hasat alanı (ha)</th><th class="n">Ort. verim %</th><th class="n">Süre (ay)</th><th class="n">mm</th><th class="n">Su (bin m³)</th><th class="n">kg/da</th><th class="n">Üretim (ton)</th></tr>'+
+  CROPS.map((c,k)=>[c,k]).filter(([c,k])=>!c.del||S[k].n||S[k].ea).map(([c,k])=>{const s=S[k];return `<tr><td><span class="sw" style="background:${c.c}"></span>${esc(c.n)}</td><td class="n">${fmt(s.ea/1e4,1)}</td><td class="n">${fmt(s.n)}</td><td class="n">${fmt(s.a/1e4,1)}</td><td class="n">${s.a?fmt(s.vw/s.a,0):''}</td><td class="n">${inp(k,'m',c.m,1)}</td><td class="n">${inp(k,'w',c.w,10)}</td><td class="n">${fmt(s.a/1000*c.w/1000,0)}</td><td class="n">${inp(k,'y',c.y,50)}</td><td class="n">${fmt(s.vw/100/1000*c.y/1000,0)}</td></tr>`}).join('')+
+  `<tr><th>Toplam</th><th class="n">${fmt(S.reduce((a,s)=>a+s.ea,0)/1e4,1)}</th><th class="n">${fmt(S.reduce((a,s)=>a+s.n,0))}</th><th class="n">${fmt(S.reduce((a,s)=>a+s.a,0)/1e4,1)}</th><th></th><th></th><th></th><th class="n">${fmt(su/1000,0)}</th><th></th><th class="n">${fmt(ton,0)}</th></tr>`+
+  `<tr><td colspan="10" class="note">Sulama alanı: ${fmt(ns)} parsel, ${fmt(tot/1e4,1)} ha · dönemde ekili ${fmt(na)} parsel (${fmt(ha/1e4,1)} ha) · toplam ${fmt(nrec)} ekim kaydı. "Dönemde ekili" bir parselde dönemle çakışan her kaydı sayar; aynı dönemde iki ekin varsa parsel alanı ikisine de yazılır.</td></tr>`;
+ const used=CROPS.map((c,k)=>k).filter(k=>Object.values(M).some(o=>o[k]));
+ $('tMah').innerHTML=used.length?'<tr><th>Mahalle</th>'+used.map(k=>`<th class="n"><span class="sw" style="background:${CROPS[k].c}" title="${esc(CROPS[k].n)}"></span>${esc(CROPS[k].n.slice(0,6))}</th>`).join('')+'</tr>'+
+  Object.keys(M).filter(m=>used.some(k=>M[m][k])).sort((a,b)=>a.localeCompare(b,'tr')).map(m=>`<tr><td>${esc(m)}</td>`+used.map(k=>`<td class="n">${M[m][k]?fmt(M[m][k]/1e4,1):''}</td>`).join('')+'</tr>').join(''):'<tr><td class="note">Bu dönemde ekili kayıt yok.</td></tr>'}
+function hash(i){let h=2166136261^i;h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^h>>>16)>>>0}
+function auto(mahIdx){const pe=[...document.querySelectorAll('[data-p]')];const ks=pe.map(e=>+e.dataset.p);const p=pe.map(e=>Math.max(0,+e.value||0));const T=p.reduce((a,b)=>a+b,0);if(!T)return;
+ const only=$('cOnly').checked,ek=bDate();
+ const ids=D.p.map((f,i)=>i).filter(i=>isS(i)&&(mahIdx==null||D.p[i][2]===mahIdx)&&(!only||!active(i,ek).length)).sort((a,b)=>hash(a)-hash(b));
+ const tot=ids.reduce((s,i)=>s+D.p[i][4],0);let acc=0,k=0,lim=tot*p[0]/T;const pk={};
+ ids.forEach(i=>{while(k<p.length-1&&acc>=lim){k++;lim+=tot*p[k]/T}pk[i]=ks[k];acc+=D.p[i][4]});
+ change(ids,(l,i)=>[...l,rec(pk[i],ek)])}
+function repCsv(){const {S,M,pa,pb}=LAST;const rows=[['donem_baslangic','donem_bitis','ekin','donemde_ekili_ha','hasat_kaydi','hasat_alani_ha','ort_verim_yuzde','net_su_mm','su_m3','ref_verim_kg_da','uretim_ton']];
+ S.forEach((s,k)=>{const c=CROPS[k];if(!s.ea&&!s.n)return;rows.push([trYM(pa),trYM(pb),c.n,(s.ea/1e4).toFixed(2),s.n,(s.a/1e4).toFixed(2),s.a?(s.vw/s.a).toFixed(0):'',c.w,Math.round(s.a/1000*c.w),c.y,(s.vw/100/1000*c.y/1000).toFixed(1)])});
+ rows.push([]);rows.push(['mahalle','ekin','donemde_ekili_ha']);Object.keys(M).sort((a,b)=>a.localeCompare(b,'tr')).forEach(m=>Object.keys(M[m]).forEach(k=>rows.push([m,CROPS[k].n,(M[m][k]/1e4).toFixed(2)])));
+ return '\ufeff'+rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n')}
+function csv(){const rows=[['ilce','mahalle','ada_parsel','parsel_alan_m2','ekin','ekim_ay_yil','hasat_ay_yil','verim_yuzde','net_su_mm','su_m3','ref_verim_kg_da','uretim_kg']];
+ D.p.forEach((f,i)=>{if(!isS(i))return;const l=H[i]||[];if(!l.length)rows.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],'','','','','','','','']);
+  l.forEach(([k,e,h,v])=>{const c=CROPS[k];rows.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],c.n,trYM(e),trYM(h),v,c.w,Math.round(f[4]/1000*c.w),c.y,Math.round(f[4]/1000*c.y*v/100)])})});
+ return '﻿'+rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n')}
+$('bDate').value=VD;
+function setPer(){$('pLab').textContent=perLab();const [pa,pb]=per();$('vA').value=pa;$('vB').value=pb;document.querySelectorAll('[data-pm]').forEach(b=>{b.classList.toggle('on',b.dataset.pm===PM);b.setAttribute('aria-pressed',b.dataset.pm===PM)});
+ if(!D)return;PL.forEach((p,i)=>isS(i)&&p.setStyle(style(i)));summary();editor()}
+const step=()=>{if(PM==='ozel'){const [a,b]=per();return ymN(b)-ymN(a)+1}return PM==='yil'?12:PM==='ceyrek'?3:1};
+const onAB=()=>{const a=$('vA').value,b=$('vB').value;if(!okYM(a)||!okYM(b))return;PM='ozel';PA=a;PB=b;VD=a;setPer()};$('vA').onchange=onAB;$('vB').onchange=onAB;
+document.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{if(b.dataset.pm==='ozel'&&PM!=='ozel'){const [a,c]=per();PA=a;PB=c}else if(PM==='ozel')VD=per()[0];PM=b.dataset.pm;setPer()});
+const mv=n=>{if(PM==='ozel'){const [a,b]=per();PA=addM(a,n);PB=addM(b,n)}VD=addM(VD,n)};
+$('pPrev').onclick=()=>{mv(-step());setPer()};
+$('pNext').onclick=()=>{mv(step());setPer()};
+const stopPlay=()=>{clearInterval(PLAY);PLAY=null;$('pPlay').textContent='▶ Oynat';$('pPlay').setAttribute('aria-pressed','false')};
+$('pPlay').onclick=()=>{if(PLAY)return stopPlay();
+ const all=Object.values(H).flat();if(all.length){const mn=all.reduce((a,r)=>r[1]<a?r[1]:a,'9999-12');const mx=all.reduce((a,r)=>r[2]>a?r[2]:a,'0000-01');if(per()[0]>=mx||per()[1]<mn){if(PM==='ozel'){const L=step()-1;PA=mn;PB=addM(mn,L)}VD=mn}}
+ $('pPlay').textContent='❚❚ Durdur';$('pPlay').setAttribute('aria-pressed','true');setPer();
+ PLAY=setInterval(()=>{mv(step());const all=Object.values(H).flat();const mx=all.length?all.reduce((a,r)=>r[2]>a?r[2]:a,'0000-01'):VD;if(per()[0]>mx){mv(-step());stopPlay()}setPer()},1400)};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key==='ArrowLeft')$('pPrev').click();if(e.key==='ArrowRight')$('pNext').click()});
+
+$('crops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=+b.dataset.k;cropBtns();map.getContainer().style.cursor='crosshair';editor()});
+$('bNone').onclick=()=>{brush=null;cropBtns();map.getContainer().style.cursor=''};
+$('bMulti').onclick=e=>{multi=!multi;e.target.textContent='Çoklu seçim: '+(multi?'açık':'kapalı');e.target.classList.toggle('on',multi);e.target.setAttribute('aria-pressed',multi);if(!multi){const o=[...SEL];SEL.clear();restyle(o)}editor()};
+$('bSelClr').onclick=()=>{const o=[...SEL];SEL.clear();restyle(o);editor()};
+$('bMah').onclick=()=>{const m=+$('sMah').value,k=+$('sCrop').value,ek=bDate();change(D.p.map((f,i)=>i).filter(i=>D.p[i][2]===m),l=>[...l,rec(k,ek)])};
+$('bAutoM').onclick=()=>auto(+$('sMah').value);
+$('bAutoA').onclick=()=>auto(null);
+$('bUndo').onclick=()=>{const h=hist.pop();if(!h)return;h.forEach(([i,v,x])=>{if(v)H[i]=v;else delete H[i];if(x===undefined)delete X[i];else X[i]=x});done(h.map(x=>x[0]))};
+const confirm2=(b,label,fn)=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Emin misiniz? Tekrar basın';setTimeout(()=>{b.dataset.c='';b.textContent=label},4000);return}b.dataset.c='';b.textContent=label;fn()};
+$('bClr').onclick=e=>confirm2(e.target,'Tüm kayıtları sil',()=>change(Object.keys(H).map(Number),()=>[]));
+$('bReset').onclick=e=>confirm2(e.target,'Sulama alanını ilk haline döndür',()=>{const ids=Object.keys(X).map(Number);if(!ids.length)return;snap(ids);ids.forEach(i=>{delete X[i];if(!isS(i))delete H[i]});done(ids)});
+
+function usage(){const u={};Object.values(H).forEach(l=>l.forEach(r=>{u[r[0]]=(u[r[0]]||0)+1}));return u}
+function setTbl(){const u=usage();
+ $('tSet').innerHTML='<tr><th>Renk</th><th>Ekin adı</th><th class="n">Süre (ay)</th><th class="n">Su (mm)</th><th class="n">Verim (kg/da)</th><th>Kayıt</th><th></th></tr>'+
+ LIVE().map(k=>{const c=CROPS[k];return `<tr><td><input type="color" value="${esc(c.c)}" data-sk="${k}" data-sf="c" aria-label="${esc(c.n)} renk"></td><td><input type="text" value="${esc(c.n)}" data-sk="${k}" data-sf="n" maxlength="40" aria-label="Ekin adı"></td><td style="width:90px"><input type="number" min="1" max="60" step="1" value="${c.m}" data-sk="${k}" data-sf="m" aria-label="Süre"></td><td style="width:100px"><input type="number" min="0" step="10" value="${c.w}" data-sk="${k}" data-sf="w" aria-label="Su ihtiyacı"></td><td style="width:110px"><input type="number" min="0" step="50" value="${c.y}" data-sk="${k}" data-sf="y" aria-label="Verim"></td><td class="used">${u[k]?fmt(u[k])+' kayıt':'—'}</td><td style="width:52px"><button data-sdel="${k}" aria-label="${esc(c.n)} sil">🗑</button></td></tr>`}).join('')}
+function cropsChanged(){cropBtns();pctTable();restyle(PL.map((p,i)=>i));summary();editor();save()}
+function openSet(){setTbl();$('setMsg').textContent='';try{$('dSet').showModal()}catch(e){$('dSet').setAttribute('open','')}}
+$('bSet').onclick=openSet;$('bSet2').onclick=openSet;
+const closeSet=()=>{try{$('dSet').close()}catch(e){$('dSet').removeAttribute('open')}};
+$('bSetX').onclick=closeSet;$('bSetOk').onclick=closeSet;
+$('tSet').addEventListener('change',e=>{const t=e.target,k=+t.dataset.sk,f=t.dataset.sf;if(f==null)return;const c=CROPS[k];
+ if(f==='n'){const v=t.value.trim();if(!v){t.value=c.n;return}c.n=v}
+ else if(f==='c'){c.c=t.value}
+ else{let v=Math.max(0,+t.value||0);if(f==='m')v=Math.max(1,Math.round(v));c[f]=v;t.value=v}
+ cropsChanged()});
+$('tSet').addEventListener('click',e=>{const b=e.target.closest('[data-sdel]');if(!b)return;const k=+b.dataset.sdel,u=usage()[k]||0;
+ if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Emin?';$('setMsg').textContent=u?`"${CROPS[k].n}" ${fmt(u)} kayıtta kullanılıyor; silerseniz bu kayıtlar da silinir. Onay için tekrar basın.`:`"${CROPS[k].n}" silinsin mi? Onay için tekrar basın.`;setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='🗑'}},5000);return}
+ const ids=Object.keys(H).map(Number).filter(i=>H[i].some(r=>r[0]===k));
+ if(ids.length){snap(ids);ids.forEach(i=>{H[i]=H[i].filter(r=>r[0]!==k);if(!H[i].length)delete H[i]})}
+ CROPS[k].del=true;if(brush===k)brush=null;$('setMsg').textContent=`"${CROPS[k].n}" silindi.`;setTbl();cropsChanged()});
+const PAL=['#2e86de','#8e44ad','#16a085','#d35400','#c0392b','#27ae60','#f39c12','#7f8c8d','#e84393','#00b894'];
+$('bCAdd').onclick=()=>{CROPS.push({n:'Yeni ekin '+(LIVE().length+1),c:PAL[CROPS.length%PAL.length],w:300,y:1000,m:4});setTbl();cropsChanged();
+ const ins=$('tSet').querySelectorAll('input[data-sf="n"]');const last=ins[ins.length-1];if(last){last.focus();last.select()}};
+$('bCDef').onclick=e=>{const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Emin misiniz? Tekrar basın';$('setMsg').textContent='Varsayılan listede olmayan ekinlerin kayıtları silinir.';setTimeout(()=>{b.dataset.c='';b.textContent='Varsayılan listeye dön'},4000);return}
+ b.dataset.c='';b.textContent='Varsayılan listeye dön';
+ const ids=Object.keys(H).map(Number).filter(i=>H[i].some(r=>r[0]>=CROPS0.length));if(ids.length){snap(ids);ids.forEach(i=>{H[i]=H[i].filter(r=>r[0]<CROPS0.length);if(!H[i].length)delete H[i]})}
+ CROPS=CROPS0.map(c=>({n:c[0],c:c[1],w:c[2],y:c[3],m:c[4]}));brush=null;setTbl();cropsChanged();$('setMsg').textContent='Varsayılan liste yüklendi.'};
+
+function tm(lon,lat){const a=6378137,f=1/298.257222101,e2=f*(2-f),ep2=e2/(1-e2),d=Math.PI/180,p=lat*d,l=(lon-30)*d;
+ const s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),N=a/Math.sqrt(1-e2*s*s),T=t*t,C=ep2*c*c,A=l*c,e4=e2*e2,e6=e4*e2;
+ const M=a*((1-e2/4-3*e4/64-5*e6/256)*p-(3*e2/8+3*e4/32+45*e6/1024)*Math.sin(2*p)+(15*e4/256+45*e6/1024)*Math.sin(4*p)-(35*e6/3072)*Math.sin(6*p));
+ return [500000+N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120),M+N*t*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720)]}
+const ll=i=>{const a=D.p[i][5],o=[];let x=0,y=0;for(let j=0;j<a.length;j+=2){x+=a[j];y+=a[j+1];o.push([x/1e7,y/1e7])}return o};
+const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Kütüphane yüklenemedi: '+src));document.head.appendChild(s)});
+const OKX=['csv','xlsx','zip','txt','json'];
+async function saveFile(name,data){const ext=name.split('.').pop().toLowerCase();
+ if(dl){try{if(!OKX.includes(ext)){if(!window.JSZip)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=new JSZip();z.file(name,data);data=await z.generateAsync({type:'blob'});name=name+'.zip'}
+  await dl.save({filename:name,data});$('sv').textContent=name+' kaydedildi.'}catch(e){$('sv').textContent='İndirme yapılamadı: '+(e.code||e.message||e)}return}
+ const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);$('sv').textContent=name+' indirildi.'}
+const perTag=()=>{const [a,b]=per();return a===b?a:a+'_'+b};
+function expList(){const out=[];D.p.forEach((f,i)=>{if(!isS(i))return;const r=inPer(i)[0]||null;out.push({i,f,r,c:r?CROPS[r[0]]:null})});return out}
+const ascii=s=>String(s).replace(/[çÇğĞıİöÖşŞüÜ]/g,m=>({ç:'c',Ç:'C',ğ:'g',Ğ:'G',ı:'i',İ:'I',ö:'o',Ö:'O',ş:'s',Ş:'S',ü:'u',Ü:'U'}[m])).toUpperCase().replace(/[^A-Z0-9_-]+/g,'_').slice(0,30);
+const dxU=s=>String(s).replace(/[^\x20-\x7e]/g,ch=>'\\U+'+ch.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));
+function aci(hex){const r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
+ if(mx-mn<.08)return l>.85?7:l>.6?9:l>.35?8:250;let h;const d=mx-mn;if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h=(h*60+360)%360;
+ return 10+(Math.round(h/15)%24)*10+(l<.3?4:l<.45?2:l>.7?1:0)}
+function dxf(){const L=expList(),lay={},E=[];const g=(c,v)=>E.push(c,v);
+ L.forEach(({i,f,r,c})=>{const ln=c?'EKIN_'+ascii(c.n):'EKILMEMIS';lay[ln]=c?aci(c.c):8;
+  const pts=ll(i).map(p=>tm(p[0],p[1]));g(0,'POLYLINE');g(8,ln);g(66,1);g(70,1);g(10,0);g(20,0);g(30,0);
+  pts.forEach(p=>{g(0,'VERTEX');g(8,ln);g(10,p[0].toFixed(3));g(20,p[1].toFixed(3));g(30,0)});g(0,'SEQEND');g(8,ln);
+  const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+  if(f[3]){g(0,'TEXT');g(8,'PARSEL_NO');g(10,cx.toFixed(3));g(20,cy.toFixed(3));g(30,0);g(40,2);g(1,dxU(f[3]))}
+  if(c){g(0,'TEXT');g(8,'EKIN_ADI');g(10,cx.toFixed(3));g(20,(cy-3).toFixed(3));g(30,0);g(40,1.8);g(1,dxU(c.n+(r?' '+trYM(r[1])+'-'+trYM(r[2]):'')))}});
+ lay.PARSEL_NO=7;lay.EKIN_ADI=7;const H=[];const h=(c,v)=>H.push(c,v);
+ h(0,'SECTION');h(2,'HEADER');h(9,'$ACADVER');h(1,'AC1009');h(9,'$INSUNITS');h(70,6);h(0,'ENDSEC');
+ h(0,'SECTION');h(2,'TABLES');h(0,'TABLE');h(2,'LAYER');h(70,Object.keys(lay).length);
+ Object.entries(lay).forEach(([n,c])=>{h(0,'LAYER');h(2,n);h(70,0);h(62,c);h(6,'CONTINUOUS')});h(0,'ENDTAB');h(0,'ENDSEC');
+ h(0,'SECTION');h(2,'ENTITIES');const T=[...H,...E,0,'ENDSEC',0,'EOF'];let o='';for(let k=0;k<T.length;k+=2)o+=T[k]+'\r\n'+T[k+1]+'\r\n';return o}
+const xe=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[m]));
+const kc=(hex,a)=>a+hex.slice(5,7)+hex.slice(3,5)+hex.slice(1,3);
+function kml(){const L=expList(),G={};L.forEach(o=>{const k=o.c?CROPS.indexOf(o.c):-1;(G[k]=G[k]||[]).push(o)});
+ let s='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>'+xe('Sulama parselleri — '+perLab())+'</name>';
+ Object.keys(G).forEach(k=>{const c=k<0?null:CROPS[k],hx=c?c.c:'#b9e3a8';s+=`<Style id="s${k<0?'x':k}"><LineStyle><color>${kc(hx,'ff')}</color><width>1</width></LineStyle><PolyStyle><color>${kc(hx,'99')}</color></PolyStyle></Style>`});
+ Object.keys(G).forEach(k=>{const c=k<0?null:CROPS[k];s+='<Folder><name>'+xe(c?c.n:'Ekilmemiş')+' ('+G[k].length+')</name>';
+  G[k].forEach(({i,f,r})=>{const cs=ll(i);cs.push(cs[0]);s+=`<Placemark><name>${xe(f[3]||'')}</name><styleUrl>#s${k<0?'x':k}</styleUrl><ExtendedData><Data name="ilce"><value>${xe(ILCE[f[1]])}</value></Data><Data name="mahalle"><value>${xe(D.mah[f[2]])}</value></Data><Data name="alan_m2"><value>${f[4]}</value></Data><Data name="ekin"><value>${xe(c?c.n:'')}</value></Data><Data name="ekim"><value>${r?trYM(r[1]):''}</value></Data><Data name="hasat"><value>${r?trYM(r[2]):''}</value></Data><Data name="verim_yuzde"><value>${r?r[3]:''}</value></Data></ExtendedData><Polygon><outerBoundaryIs><LinearRing><coordinates>${cs.map(p=>p[0].toFixed(7)+','+p[1].toFixed(7)+',0').join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`});
+  s+='</Folder>'});return s+'</Document></kml>'}
+async function xlsx(){if(!window.XLSX)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+ const {S,M,pa,pb}=LAST,wb=XLSX.utils.book_new(),add=(n,rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);if(w)ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
+ const r1=[['Dönem',perLab()],['Başlangıç',trYM(pa)],['Bitiş',trYM(pb)],[],['Ekin','Dönemde ekili (ha)','Hasat kaydı','Hasat alanı (ha)','Ort. verim %','Net su (mm)','Su (m³)','Ref. verim (kg/da)','Üretim (ton)']];
+ let t=[0,0,0,0,0];S.forEach((s,k)=>{const c=CROPS[k];if(!s.ea&&!s.n)return;const su=s.a/1000*c.w,ton=s.vw/100/1000*c.y/1000;t=[t[0]+s.ea,t[1]+s.n,t[2]+s.a,t[3]+su,t[4]+ton];
+  r1.push([c.n,+(s.ea/1e4).toFixed(2),s.n,+(s.a/1e4).toFixed(2),s.a?+(s.vw/s.a).toFixed(0):'',c.w,Math.round(su),c.y,+ton.toFixed(1)])});
+ r1.push(['TOPLAM',+(t[0]/1e4).toFixed(2),t[1],+(t[2]/1e4).toFixed(2),'','',Math.round(t[3]),'',+t[4].toFixed(1)]);
+ add('Dönem raporu',r1,[18,18,12,16,12,12,14,16,14]);
+ const ks=CROPS.map((c,k)=>k).filter(k=>Object.values(M).some(o=>o[k]));const r2=[['Mahalle',...ks.map(k=>CROPS[k].n),'Toplam']];
+ Object.keys(M).sort((a,b)=>a.localeCompare(b,'tr')).forEach(m=>{const v=ks.map(k=>M[m][k]?+(M[m][k]/1e4).toFixed(2):0);if(v.some(x=>x))r2.push([m,...v,+v.reduce((a,b)=>a+b,0).toFixed(2)])});
+ add('Mahalle x ekin (ha)',r2,[20,...ks.map(()=>12),12]);
+ const r3=[['İlçe','Mahalle','Ada/Parsel','Parsel alanı (m²)','Ekin','Ekim','Hasat','Verim %','Dönemle çakışıyor']];
+ D.p.forEach((f,i)=>{if(!isS(i))return;(H[i]||[]).forEach(r=>r3.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],CROPS[r[0]].n,trYM(r[1]),trYM(r[2]),r[3],(r[1]<=pb&&r[2]>=pa)?'Evet':'']))});
+ add('Ekim kayıtları',r3,[10,18,12,16,16,10,10,9,16]);
+ add('Ekin ayarları',[['Ekin','Süre (ay)','Net su (mm)','Ref. verim (kg/da)','Renk'],...LIVE().map(k=>[CROPS[k].n,CROPS[k].m,CROPS[k].w,CROPS[k].y,CROPS[k].c])],[18,10,12,16,10]);
+ const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});return new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const busy=(b,fn)=>async()=>{const t=b.textContent;b.disabled=true;b.textContent='Hazırlanıyor…';try{await fn()}catch(e){$('sv').textContent='Hata: '+e.message}finally{b.disabled=false;b.textContent=t}};
+$('bXls').onclick=busy($('bXls'),async()=>saveFile('sulama_rapor_'+perTag()+'.xlsx',await xlsx()));
+$('bDxf').onclick=busy($('bDxf'),async()=>saveFile('sulama_parseller_'+perTag()+'.dxf',dxf()));
+$('bKml').onclick=busy($('bKml'),async()=>saveFile('sulama_parseller_'+perTag()+'.kml',kml()));
+
+const DOM='@sulama.local',toMail=u=>u.trim().toLowerCase()+DOM;
+const RN={admin:'Yönetici',duzenleyici:'Düzenleyici',izleyici:'İzleyici'};
+let KURULU=true,STARTED=false,SETUP=false;
+try{firebase.initializeApp(window.FIREBASE_CONFIG)}catch(e){$('gErr').textContent='firebase-config.js eksik ya da hatalı: '+e.message}
+FAUTH=firebase.auth();FDB=firebase.firestore();
+FDB.collection('ayar').doc('kurulum').get().then(d=>{KURULU=d.exists;if(!KURULU){$('gMsg').textContent='İlk kurulum: yönetici hesabını oluşturun. Kullanıcı adı ve şifreyi belirleyin.';$('gU').value='admin';$('gP2w').style.display='';$('gBtn').textContent='Yönetici hesabını oluştur';$('gP').autocomplete='new-password'}}).catch(()=>{});
+$('fLogin').onsubmit=async e=>{e.preventDefault();$('gErr').textContent='';const u=$('gU').value.trim(),p=$('gP').value;
+ if(!/^[a-zA-Z0-9._-]{3,30}$/.test(u)){$('gErr').textContent='Kullanıcı adı 3-30 karakter olmalı (harf, rakam, . _ -).';return}
+ try{if(!KURULU){if(p.length<6){$('gErr').textContent='Şifre en az 6 karakter olmalı.';return}if(p!==$('gP2').value){$('gErr').textContent='Şifreler aynı değil.';return}
+   SETUP=true;const c=await FAUTH.createUserWithEmailAndPassword(toMail(u),p);const b=FDB.batch();
+   b.set(FDB.collection('ayar').doc('kurulum'),{admin:c.user.uid,t:firebase.firestore.FieldValue.serverTimestamp()});
+   b.set(FDB.collection('users').doc(c.user.uid),{kullanici:u.toLowerCase(),ad:'Yönetici',rol:'admin',aktif:true,t:firebase.firestore.FieldValue.serverTimestamp()});
+   await b.commit();KURULU=true;SETUP=false;onU(c.user)}
+  else await FAUTH.signInWithEmailAndPassword(toMail(u),p)}
+
+ catch(err){SETUP=false;$('gErr').textContent=({'auth/invalid-credential':'Kullanıcı adı ya da şifre hatalı.','auth/wrong-password':'Kullanıcı adı ya da şifre hatalı.','auth/user-not-found':'Kullanıcı adı ya da şifre hatalı.','auth/too-many-requests':'Çok fazla deneme; biraz sonra tekrar deneyin.','auth/email-already-in-use':'Bu kullanıcı adı zaten var.'})[err.code]||err.message}};
+async function onU(u){if(SETUP)return;if(!u){document.getElementById('gate').style.display='grid';return}
+ try{const d=await FDB.collection('users').doc(u.uid).get();if(!d.exists||!d.data().aktif){$('gErr').textContent='Hesabınız etkin değil. Yöneticiye başvurun.';await FAUTH.signOut();return}
+  const v=d.data();ROL=v.rol;RO=ROL==='izleyici';document.body.classList.toggle('ro',RO);$('uAd').textContent=v.ad||v.kullanici;$('uRol').textContent=RN[ROL]||ROL;$('bAdm').style.display=ROL==='admin'?'':'none';
+  document.getElementById('gate').style.display='none';if(!STARTED){STARTED=true;START()}}
+ catch(e){$('gErr').textContent='Yetki okunamadı: '+e.message}}
+FAUTH.onAuthStateChanged(onU);
+$('bOut2').onclick=()=>FAUTH.signOut().then(()=>location.reload());
+const dOpen=id=>{try{$(id).showModal()}catch(e){$(id).setAttribute('open','')}},dClose=id=>{try{$(id).close()}catch(e){$(id).removeAttribute('open')}};
+$('bPw').onclick=()=>{$('pMsg').textContent='';dOpen('dPw')};$('bPwX').onclick=()=>dClose('dPw');
+$('fPw').onsubmit=async e=>{e.preventDefault();try{const u=FAUTH.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,$('pO').value));await u.updatePassword($('pN').value);$('pMsg').textContent='Şifre değiştirildi.';$('fPw').reset()}catch(err){$('pMsg').textContent=err.code==='auth/invalid-credential'||err.code==='auth/wrong-password'?'Mevcut şifre hatalı.':err.message}};
+async function usrTbl(){const q=await FDB.collection('users').get();const me=FAUTH.currentUser.uid;
+ $('tUsr').innerHTML='<tr><th>Kullanıcı adı</th><th>Ad soyad</th><th>Yetki</th><th>Durum</th></tr>'+q.docs.map(d=>{const v=d.data(),self=d.id===me;
+  return `<tr><td>${esc(v.kullanici)}</td><td>${esc(v.ad||'')}</td><td><select data-uid="${esc(d.id)}" data-f="rol" ${self?'disabled':''} aria-label="Yetki">${Object.entries(RN).map(([k,n])=>`<option value="${k}" ${v.rol===k?'selected':''}>${n}</option>`).join('')}</select></td><td><button data-uid="${esc(d.id)}" data-f="aktif" data-v="${v.aktif?0:1}" ${self?'disabled':''}>${v.aktif?'Etkin — pasif yap':'Pasif — etkinleştir'}</button></td></tr>`}).join('')}
+$('bAdm').onclick=()=>{$('nMsg').textContent='';$('dMsg').textContent='';usrTbl();dOpen('dAdm')};$('bAdmX').onclick=()=>dClose('dAdm');
+$('tUsr').addEventListener('change',async e=>{const t=e.target;if(t.dataset.f!=='rol')return;try{await FDB.collection('users').doc(t.dataset.uid).update({rol:t.value});$('nMsg').textContent='Yetki güncellendi.'}catch(err){$('nMsg').textContent=err.message}});
+$('tUsr').addEventListener('click',async e=>{const t=e.target.closest('button[data-f=aktif]');if(!t)return;try{await FDB.collection('users').doc(t.dataset.uid).update({aktif:t.dataset.v==='1'});usrTbl()}catch(err){$('nMsg').textContent=err.message}});
+$('fNew').onsubmit=async e=>{e.preventDefault();const u=$('nU').value.trim().toLowerCase();$('nMsg').textContent='Ekleniyor…';
+ let app2=null;try{app2=firebase.initializeApp(window.FIREBASE_CONFIG,'ikincil'+Date.now());const c=await app2.auth().createUserWithEmailAndPassword(toMail(u),$('nP').value);
+  await FDB.collection('users').doc(c.user.uid).set({kullanici:u,ad:$('nAd').value.trim(),rol:$('nR').value,aktif:true,t:firebase.firestore.FieldValue.serverTimestamp()});
+  await app2.auth().signOut();$('nMsg').textContent='"'+u+'" eklendi. Şifresini kendisine iletin.';$('fNew').reset();usrTbl()}
+ catch(err){$('nMsg').textContent=err.code==='auth/email-already-in-use'?'Bu kullanıcı adı zaten var.':err.code==='auth/weak-password'?'Şifre en az 6 karakter olmalı.':err.message}
+ finally{if(app2)app2.delete().catch(()=>{})}};
+$('bData').onclick=async()=>{const f=$('fData').files[0];if(!f){$('dMsg').textContent='Önce data.json dosyasını seçin.';return}
+ try{const t=await f.text();JSON.parse(t);const CH=900000,n=Math.ceil(t.length/CH);
+  for(let k=0;k<n;k++){$('dMsg').textContent='Yükleniyor '+(k+1)+'/'+n+'…';await FDB.collection('veri').doc('p'+k).set({s:t.slice(k*CH,(k+1)*CH)})}
+  await FDB.collection('veri').doc('meta').set({n,boyut:t.length,t:firebase.firestore.FieldValue.serverTimestamp()});
+  $('dMsg').textContent='Parsel verisi yüklendi ('+n+' parça). Sayfayı yenileyin.'}catch(err){$('dMsg').textContent='Yüklenemedi: '+err.message}};
+$('tSum').addEventListener('change',e=>{const t=e.target.dataset,v=Math.max(0,+e.target.value||0);if(t.w!=null)CROPS[t.w].w=v;if(t.y!=null)CROPS[t.y].y=v;if(t.m!=null)CROPS[t.m].m=Math.max(1,Math.round(v));save();summary()});
+$('op').oninput=e=>{OP=+e.target.value/100;$('opv').textContent='%'+Math.round(100-OP*100);try{localStorage.setItem('sulama-op',OP)}catch(_){}PL.forEach((p,i)=>p.setStyle(style(i)))};
+$('bQ').onclick=()=>{const q=$('q').value.trim();if(!q)return;const i=D.p.findIndex(f=>f[3]===q);if(i<0){$('info').textContent='"'+q+'" bulunamadı.';return}map.fitBounds(PL[i].getBounds(),{maxZoom:18});pick(i)};
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('bQ').click()});
+$('bCsv').onclick=async()=>{if(!dl){$('sv').textContent='İndirme bu görünümde kullanılamıyor; "CSV kopyala"yı kullanın.';return}try{await dl.save({filename:'sulama_ekim_gecmisi.csv',data:csv()})}catch(e){$('sv').textContent='İndirme iptal edildi.'}};
+$('bRep').onclick=async()=>{if(!dl){$('sv').textContent='İndirme bu görünümde kullanılamıyor; "Dönem raporu kopyala"yı kullanın.';return}try{await dl.save({filename:'donem_raporu_'+LAST.pa+'_'+LAST.pb+'.csv',data:repCsv()})}catch(e){$('sv').textContent='İndirme iptal edildi.'}};
+$('bRepC').onclick=async()=>{try{await navigator.clipboard.writeText(repCsv());$('sv').textContent='Dönem raporu panoya kopyalandı.'}catch(e){$('sv').textContent='Pano izni verilmedi.'}};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());$('sv').textContent='CSV panoya kopyalandı (Excel\'e yapıştırabilirsiniz).'}catch(e){$('sv').textContent='Pano izni verilmedi.'}};
+function pick(i){
+ if(!vis(i)&&!SEL.has(i))return;
+ if(multi){if(SEL.has(i))SEL.delete(i);else SEL.add(i);restyle([i]);if(brush!=null)brushApply([i]);editor();return}
+ if(brush!=null)brushApply([i]);
+ cur=i;editor()}
+function START(){veriYukle().then(d=>{D=d;load();
+ const g=[];
+ D.p.forEach((f,i)=>{const pl=L.polygon(dec(f[5]),style(i));PL[i]=pl;pl.on('click',()=>pick(i));g.push(pl)});
+ const LC={DF:'#1f4e9e',PE:'#d6127e',CELIK:'#333',B:'#7d5a3c',BA:'#7d5a3c','O-PVC':'#0f8b8d',PVC:'#0f8b8d',KORUGE:'#8a6bbf'};
+ const ln=D.l.map(l=>{const lv=D.lv[l[0]],t=lv.split('_')[0];return L.polyline(dec(l[2]),{renderer:R,color:LC[t]||'#d6127e',weight:+lv.split('_')[1]>=300?3.5:2,opacity:.9}).bindTooltip(esc(lv.replace('_',' Ø'))+' · '+fmt(l[1],1)+' m',{sticky:true})});
+ const kr=L.layerGroup(D.kr.map(k=>L.polygon(dec(k),{renderer:R,color:'#1f4e9e',weight:1.5,fillOpacity:0,interactive:false})));
+ L.layerGroup(g).addTo(map);
+ lyrs={'Sulama parselleri':'S','Diğer parseller (Kandıra + İzmit)':'O','Kırsal yerleşim alanları':kr,'Sulama hatları (MSUYU)':L.layerGroup(ln)};
+ const order=['Sulama parselleri','Diğer parseller (Kandıra + İzmit)','Kırsal yerleşim alanları','Sulama hatları (MSUYU)'];
+ map.fitBounds(L.featureGroup(D.p.map((f,i)=>i).filter(i=>D.p[i][0]===1).map(i=>PL[i])).getBounds());
+ order.forEach(k=>typeof lyrs[k]!=='string'&&lyrs[k].addTo(map));
+ $('lyr').innerHTML=order.map((k,j)=>`<label><input type="checkbox" checked data-l="${j}">${esc(k)}</label>`).join('');
+ $('lyr').addEventListener('change',e=>{const k=order[+e.target.dataset.l],L_=lyrs[k],on=e.target.checked;if(L_==='S'||L_==='O'){if(L_==='S')SHS=on;else SHO=on;PL.forEach((p,i)=>p.setStyle(style(i)))}else if(on)L_.addTo(map);else map.removeLayer(L_)});
+ $('sMah').innerHTML=D.mah.map((m,i)=>[m,i]).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([m,i])=>`<option value="${i}">${esc(m)}</option>`).join('');
+ cropBtns();pctTable();setPer();$('load').remove();
+ fireSync();
+}).catch(e=>{console.error(e);$('load').textContent='Veri yüklenemedi: '+e.message+(ROL==='admin'?' — Yönetim penceresinden data.json yükleyin.':'')});}
+}
+</script>
+</body>
+</html>
