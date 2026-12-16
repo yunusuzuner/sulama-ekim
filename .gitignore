@@ -1,0 +1,9 @@
+# Kadastro / parsel verisi herkese açık depoya KONMAZ
+veri/
+yerel/
+*.pkl
+*.dxf
+*.kml
+node_modules/
+.DS_Store
+Thumbs.db
