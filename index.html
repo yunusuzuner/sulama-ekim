@@ -50,6 +50,11 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}
 .note{font-size:12px;color:var(--mut)}
 #load{position:absolute;z-index:999;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--line);padding:14px 18px;border-radius:10px;font-weight:600}
 .leaflet-container{font:inherit}
+.bub .leaflet-popup-content-wrapper,.bub .leaflet-popup-tip{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.bub .leaflet-popup-content-wrapper{border-radius:10px;box-shadow:0 6px 24px #0005}
+.bub .leaflet-popup-content{margin:12px 12px 10px;width:380px!important;max-width:calc(100vw - 80px);max-height:58vh;overflow:auto}
+.bub .info{border:0;padding:0;background:none}
+.bub a.leaflet-popup-close-button{color:var(--mut);font-size:20px;width:28px;height:28px}
 @media(max-width:900px){.app{grid-template-columns:1fr;height:auto}#map{height:62vh}.side{border-left:0;border-top:1px solid var(--line)}}
 </style>
 <style>
@@ -116,7 +121,7 @@ body.ro .edit{display:none!important}
    <div class="nav"><button id="pPrev" aria-label="Önceki dönem">‹</button><b id="pLab" aria-live="polite">–</b><button id="pNext" aria-label="Sonraki dönem">›</button><button id="pPlay" aria-pressed="false">▶ Oynat</button></div>
    <div class="pin"><label class="note" for="vA">Başlangıç</label><input type="month" id="vA" aria-label="Dönem başlangıcı"><label class="note" for="vB">Bitiş</label><input type="month" id="vB" aria-label="Dönem bitişi"></div><p class="note" style="margin:0">Başlangıç/bitiş girince dönem "Özel" olur; rapor ve renklendirme bu döneme göre yapılır.</p>
   </div>
-  <div class="kpi"><div><b id="kAta">–</b><span>dönemde ekili parsel</span></div><div><b id="kHa">–</b><span>dönemde ekili alan (ha)</span></div><div><b id="kSu">–</b><span>dönem hasadı su ihtiyacı (bin m³)</span></div></div>
+  <div class="kpi"><div><b id="kAta">–</b><span>dönemde ekili parsel</span></div><div><b id="kHa">–</b><span>dönemde ekili alan (dönüm)</span></div><div><b id="kSu">–</b><span>dönem hasadı su ihtiyacı (bin m³)</span></div></div>
 
 
   <div class="sec edit"><h2>Ekin fırçası</h2>
@@ -127,8 +132,8 @@ body.ro .edit{display:none!important}
   </div>
 
   <div class="sec"><h2>Seçim ve ekim geçmişi</h2>
-   <div class="row"><button id="bMulti" aria-pressed="false">Çoklu seçim: kapalı</button><button id="bSelClr">Seçimi temizle</button></div>
-   <p class="note" style="margin:6px 0 8px">Tek parselde geçmişin tamamı düzenlenir. Çoklu seçimde girilen kayıt seçili parsellerin hepsine eklenir.</p>
+   <div class="row"><button id="bBub" aria-pressed="false">Baloncuk modu: kapalı</button><button id="bMulti" aria-pressed="false">Çoklu seçim: kapalı</button><button id="bSelClr">Seçimi temizle</button></div>
+   <p class="note" style="margin:6px 0 8px">Tek parselde geçmişin tamamı düzenlenir. Çoklu seçimde girilen kayıt seçili parsellerin hepsine eklenir. Baloncuk modu açıkken tıklanan parselin bilgisi ve ekim geçmişi haritada, parselin üstünde açılan baloncukta gösterilir ve orada düzenlenir (fırça ya da çoklu seçim açıkken baloncuk açılmaz).</p>
    <div class="info" id="info">Haritada bir parsele tıklayın.</div>
   </div>
 
@@ -147,7 +152,7 @@ body.ro .edit{display:none!important}
   <div class="sec"><h2 id="hSum">Yıl özeti</h2><div style="overflow:auto"><table id="tSum"></table></div>
    <p class="note">Hasat sütunları hasadı dönem içine düşen kayıtları sayar. Su = parsel alanı × net sulama ihtiyacı (mm = m³/da). Üretim = alan (da) × referans verim (kg/da) × verim %. Mm, kg/da ve süre (ay) değerleri Marmara için yaklaşık başlangıç değerleridir; "Ekin ayarları" penceresinden düzenlenebilir.</p><div class="row edit"><button id="bSet2">⚙ Ekin ayarları</button></div></div>
 
-  <div class="sec"><h2 id="hMah">Mahalle × ekin (ha)</h2><div style="overflow:auto"><table id="tMah"></table></div></div>
+  <div class="sec"><h2 id="hMah">Mahalle × ekin (dönüm)</h2><div style="overflow:auto"><table id="tMah"></table></div></div>
 
   <div class="sec"><h2>Katmanlar</h2><div class="lyr" id="lyr"></div>
    <label class="note" for="op" style="display:block;margin-top:8px">Alan dolgusu saydamlığı: <b id="opv">%65</b></label><input type="range" id="op" min="0" max="100" value="35" style="width:100%;min-height:auto;padding:0" aria-label="Dolgu opaklığı">
@@ -199,7 +204,7 @@ const addM=(ym,n)=>{let [y,m]=ym.split('-').map(Number);m+=n;y+=Math.floor((m-1)
 const okYM=s=>/^\d{4}-\d{2}$/.test(s||'');
 const trYM=s=>okYM(s)?s.slice(5)+'/'+s.slice(0,4):'—';
 // H[i] = [[cropIndex,'YYYY-MM' ekim,'YYYY-MM' hasat, verim%], ...]
-let LAST=null,D,H={},X={},SHS=true,SHO=true,hist=[],brush=null,multi=false,SEL=new Set(),cur=null,lyrs={},PL=[],OP=0.35,db=null,dl=null,dirty=false,VD=TODAY,PM='ay',PLAY=null,PA=TODAY,PB=TODAY;
+let LAST=null,D,H={},X={},SHS=true,SHO=true,hist=[],brush=null,multi=false,SEL=new Set(),cur=null,lyrs={},PL=[],OP=0.35,db=null,dl=null,dirty=false,VD=TODAY,PM='ay',PLAY=null,PA=TODAY,PB=TODAY,BUB=false,POP=null,POPEL=null;
 const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 function per(){if(PM==='ozel')return PA<=PB?[PA,PB]:[PB,PA];const [y,m]=VD.split('-').map(Number);if(PM==='yil')return [y+'-01',y+'-12'];if(PM==='ceyrek'){const q=Math.floor((m-1)/3);const a=y+'-'+String(q*3+1).padStart(2,'0');return [a,addM(a,2)]}return [VD,VD]}
 function perLab(){if(PM==='ozel'){const [a,b]=per();const f=x=>AYLAR[+x.slice(5)-1].slice(0,3)+' '+x.slice(0,4);return f(a)+' – '+f(b)}const [y,m]=VD.split('-').map(Number);if(PM==='yil')return String(y);if(PM==='ceyrek'){const q=Math.floor((m-1)/3);return y+' · '+(q+1)+'. çeyrek ('+AYLAR[q*3].slice(0,3)+'–'+AYLAR[q*3+2].slice(0,3)+')'}return AYLAR[m-1]+' '+y}
@@ -286,13 +291,17 @@ function pctTable(){const P={'Buğday':30,'Mısır':20,'Fasulye':10,'Marul':5,'D
 const cropSel=(k,attr)=>`<select ${attr} aria-label="Ekin">${CROPS.map((c,j)=>[c,j]).filter(([c,j])=>!c.del||j===k).map(([c,j])=>`<option value="${j}" ${j===k?'selected':''}>${esc(c.n)}</option>`).join('')}</select>`;
 const mIn=(v,attr,lab)=>`<input type="month" value="${esc(v)}" ${attr} aria-label="${lab}" style="width:100%;min-height:34px;padding:2px 4px;font-size:14px">`;
 const nIn=(v,attr,lab)=>`<input type="number" min="0" max="300" step="5" value="${v}" ${attr} aria-label="${lab}" style="width:100%;min-height:34px;padding:2px 4px;text-align:right;font-size:14px">`;
-function editor(){const box=$('info');
+// Baloncuk modu açık ve tek parsel seçiliyse düzenleyici harita baloncuğunda, değilse yan panelde çizilir
+function editor(){const inB=!!POP&&!multi&&cur!=null;const box=inB?POPEL:$('info');
+ if(inB)$('info').innerHTML='<span class="note">Parsel bilgisi haritadaki baloncukta. Baloncuk modunu kapatırsanız burada görünür.</span>';
+ editor0(box);if(inB)POP.update()}
+function editor0(box){
  if(!multi&&cur==null){box.textContent='Haritada bir parsele tıklayın.';return}
  let head='';const tg=multi?[...SEL]:[cur];
  if(multi){const a=tg.reduce((s,i)=>s+D.p[i][4],0),ns=tg.filter(isS).length;
-  head=`<b>${fmt(tg.length)} parsel seçili</b> · ${fmt(a/1e4,2)} ha · ${fmt(ns)} tanesi sulamada`+(tg.length?`<div class="row" style="margin-top:6px"><button id="bIn">Seçilileri sulamaya dahil et</button><button id="bOut">Seçilileri sulamadan çıkar</button></div>`:'<br><span class="note">Haritada parsellere tıklayarak seçin.</span>')}
+  head=`<b>${fmt(tg.length)} parsel seçili</b> · ${fmt(a/1e3,1)} dönüm · ${fmt(ns)} tanesi sulamada`+(tg.length?`<div class="row" style="margin-top:6px"><button id="bIn">Seçilileri sulamaya dahil et</button><button id="bOut">Seçilileri sulamadan çıkar</button></div>`:'<br><span class="note">Haritada parsellere tıklayarak seçin.</span>')}
  else{const f=D.p[cur];const st=isS(cur)?'Sulama alanında':(f[0]===2?'Sulama dışı (kırsal yerleşim)':'Sulama dışı');const man=(cur in X)?' (elle değiştirildi)':'';
-  head=`<b>${esc(f[3]||'(etiketsiz)')}</b> · ${esc(ILCE[f[1]])} / ${esc(D.mah[f[2]])}<br>Alan: ${fmt(f[4])} m² (${fmt(f[4]/1e4,2)} ha) · ${esc(st+man)}<div class="row" style="margin-top:6px">${isS(cur)?'<button id="bOut">Sulama alanından çıkar</button>':'<button id="bIn">Sulama alanına dahil et</button>'}</div>`}
+  head=`<b>${esc(f[3]||'(etiketsiz)')}</b> · ${esc(ILCE[f[1]])} / ${esc(D.mah[f[2]])}<br>Alan: ${fmt(f[4]/1e3,2)} dönüm (${fmt(f[4])} m²) · ${esc(st+man)}${isS(cur)?(()=>{const a=inPer(cur);return '<br>Dönemde ('+esc(perLab())+'): '+(a.length?a.map(r=>`<span class="sw" style="background:${CROPS[r[0]].c}"></span>${esc(CROPS[r[0]].n)}`).join(', '):'<span class="note">ekili değil</span>')})():''}<div class="row" style="margin-top:6px">${isS(cur)?'<button id="bOut">Sulama alanından çıkar</button>':'<button id="bIn">Sulama alanına dahil et</button>'}</div>`}
  const wire=()=>{const bi=$('bIn'),bo=$('bOut');if(bi)bi.onclick=()=>setS(tg,true);if(bo)bo.onclick=()=>setS(tg,false)};
  const T=tg.filter(isS);if(!T.length){box.innerHTML=head;wire();return}
  const k0=(brush!=null&&brush>=0)?brush:0,ek0=bDate();
@@ -317,16 +326,16 @@ function summary(){const [pa,pb]=per();const S=CROPS.map(()=>({n:0,a:0,vw:0,ea:0
   ov.forEach(r=>{S[r[0]].ea+=f[4];M[m][r[0]]=(M[m][r[0]]||0)+f[4]});
   l.forEach(r=>{if(r[2]<pa||r[2]>pb)return;const s=S[r[0]];s.n++;s.a+=f[4];s.vw+=f[4]*r[3]})});
  S.forEach((s,k)=>{su+=s.a/1000*CROPS[k].w;ton+=s.vw/100/1000*CROPS[k].y/1000});LAST={S,M,pa,pb};
- $('kAta').textContent=fmt(na);$('kHa').textContent=fmt(ha/1e4,1);$('kSu').textContent=fmt(su/1000,0);
- const L_=perLab();$('hSum').textContent='Dönem raporu: '+L_;$('hMah').textContent='Mahalle × ekin, dönemde ekili alan (ha): '+L_;
+ $('kAta').textContent=fmt(na);$('kHa').textContent=fmt(ha/1e3,0);$('kSu').textContent=fmt(su/1000,0);
+ const L_=perLab();$('hSum').textContent='Dönem raporu: '+L_;$('hMah').textContent='Mahalle × ekin, dönemde ekili alan (dönüm): '+L_;
  const inp=(k,f,v)=>fmt(v);
- $('tSum').innerHTML='<tr><th>Ekin</th><th class="n">Dönemde ekili (ha)</th><th class="n">Hasat kaydı</th><th class="n">Hasat alanı (ha)</th><th class="n">Ort. verim %</th><th class="n">Süre (ay)</th><th class="n">mm</th><th class="n">Su (bin m³)</th><th class="n">kg/da</th><th class="n">Üretim (ton)</th></tr>'+
-  CROPS.map((c,k)=>[c,k]).filter(([c,k])=>!c.del||S[k].n||S[k].ea).map(([c,k])=>{const s=S[k];return `<tr><td><span class="sw" style="background:${c.c}"></span>${esc(c.n)}</td><td class="n">${fmt(s.ea/1e4,1)}</td><td class="n">${fmt(s.n)}</td><td class="n">${fmt(s.a/1e4,1)}</td><td class="n">${s.a?fmt(s.vw/s.a,0):''}</td><td class="n">${inp(k,'m',c.m,1)}</td><td class="n">${inp(k,'w',c.w,10)}</td><td class="n">${fmt(s.a/1000*c.w/1000,0)}</td><td class="n">${inp(k,'y',c.y,50)}</td><td class="n">${fmt(s.vw/100/1000*c.y/1000,0)}</td></tr>`}).join('')+
-  `<tr><th>Toplam</th><th class="n">${fmt(S.reduce((a,s)=>a+s.ea,0)/1e4,1)}</th><th class="n">${fmt(S.reduce((a,s)=>a+s.n,0))}</th><th class="n">${fmt(S.reduce((a,s)=>a+s.a,0)/1e4,1)}</th><th></th><th></th><th></th><th class="n">${fmt(su/1000,0)}</th><th></th><th class="n">${fmt(ton,0)}</th></tr>`+
-  `<tr><td colspan="10" class="note">Sulama alanı: ${fmt(ns)} parsel, ${fmt(tot/1e4,1)} ha · dönemde ekili ${fmt(na)} parsel (${fmt(ha/1e4,1)} ha) · toplam ${fmt(nrec)} ekim kaydı. "Dönemde ekili" bir parselde dönemle çakışan her kaydı sayar; aynı dönemde iki ekin varsa parsel alanı ikisine de yazılır.</td></tr>`;
+ $('tSum').innerHTML='<tr><th>Ekin</th><th class="n">Dönemde ekili (dönüm)</th><th class="n">Hasat kaydı</th><th class="n">Hasat alanı (dönüm)</th><th class="n">Ort. verim %</th><th class="n">Süre (ay)</th><th class="n">mm</th><th class="n">Su (bin m³)</th><th class="n">kg/da</th><th class="n">Üretim (ton)</th></tr>'+
+  CROPS.map((c,k)=>[c,k]).filter(([c,k])=>!c.del||S[k].n||S[k].ea).map(([c,k])=>{const s=S[k];return `<tr><td><span class="sw" style="background:${c.c}"></span>${esc(c.n)}</td><td class="n">${fmt(s.ea/1e3,1)}</td><td class="n">${fmt(s.n)}</td><td class="n">${fmt(s.a/1e3,1)}</td><td class="n">${s.a?fmt(s.vw/s.a,0):''}</td><td class="n">${inp(k,'m',c.m,1)}</td><td class="n">${inp(k,'w',c.w,10)}</td><td class="n">${fmt(s.a/1000*c.w/1000,0)}</td><td class="n">${inp(k,'y',c.y,50)}</td><td class="n">${fmt(s.vw/100/1000*c.y/1000,0)}</td></tr>`}).join('')+
+  `<tr><th>Toplam</th><th class="n">${fmt(S.reduce((a,s)=>a+s.ea,0)/1e3,1)}</th><th class="n">${fmt(S.reduce((a,s)=>a+s.n,0))}</th><th class="n">${fmt(S.reduce((a,s)=>a+s.a,0)/1e3,1)}</th><th></th><th></th><th></th><th class="n">${fmt(su/1000,0)}</th><th></th><th class="n">${fmt(ton,0)}</th></tr>`+
+  `<tr><td colspan="10" class="note">Sulama alanı: ${fmt(ns)} parsel, ${fmt(tot/1e3,0)} dönüm · dönemde ekili ${fmt(na)} parsel (${fmt(ha/1e3,0)} dönüm) · toplam ${fmt(nrec)} ekim kaydı. "Dönemde ekili" bir parselde dönemle çakışan her kaydı sayar; aynı dönemde iki ekin varsa parsel alanı ikisine de yazılır.</td></tr>`;
  const used=CROPS.map((c,k)=>k).filter(k=>Object.values(M).some(o=>o[k]));
  $('tMah').innerHTML=used.length?'<tr><th>Mahalle</th>'+used.map(k=>`<th class="n"><span class="sw" style="background:${CROPS[k].c}" title="${esc(CROPS[k].n)}"></span>${esc(CROPS[k].n.slice(0,6))}</th>`).join('')+'</tr>'+
-  Object.keys(M).filter(m=>used.some(k=>M[m][k])).sort((a,b)=>a.localeCompare(b,'tr')).map(m=>`<tr><td>${esc(m)}</td>`+used.map(k=>`<td class="n">${M[m][k]?fmt(M[m][k]/1e4,1):''}</td>`).join('')+'</tr>').join(''):'<tr><td class="note">Bu dönemde ekili kayıt yok.</td></tr>'}
+  Object.keys(M).filter(m=>used.some(k=>M[m][k])).sort((a,b)=>a.localeCompare(b,'tr')).map(m=>`<tr><td>${esc(m)}</td>`+used.map(k=>`<td class="n">${M[m][k]?fmt(M[m][k]/1e3,1):''}</td>`).join('')+'</tr>').join(''):'<tr><td class="note">Bu dönemde ekili kayıt yok.</td></tr>'}
 function hash(i){let h=2166136261^i;h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^h>>>16)>>>0}
 function auto(mahIdx){const pe=[...document.querySelectorAll('[data-p]')];const ks=pe.map(e=>+e.dataset.p);const p=pe.map(e=>Math.max(0,+e.value||0));const T=p.reduce((a,b)=>a+b,0);if(!T)return;
  const only=$('cOnly').checked,ek=bDate();
@@ -334,9 +343,9 @@ function auto(mahIdx){const pe=[...document.querySelectorAll('[data-p]')];const 
  const tot=ids.reduce((s,i)=>s+D.p[i][4],0);let acc=0,k=0,lim=tot*p[0]/T;const pk={};
  ids.forEach(i=>{while(k<p.length-1&&acc>=lim){k++;lim+=tot*p[k]/T}pk[i]=ks[k];acc+=D.p[i][4]});
  change(ids,(l,i)=>[...l,rec(pk[i],ek)])}
-function repCsv(){const {S,M,pa,pb}=LAST;const rows=[['donem_baslangic','donem_bitis','ekin','donemde_ekili_ha','hasat_kaydi','hasat_alani_ha','ort_verim_yuzde','net_su_mm','su_m3','ref_verim_kg_da','uretim_ton']];
- S.forEach((s,k)=>{const c=CROPS[k];if(!s.ea&&!s.n)return;rows.push([trYM(pa),trYM(pb),c.n,(s.ea/1e4).toFixed(2),s.n,(s.a/1e4).toFixed(2),s.a?(s.vw/s.a).toFixed(0):'',c.w,Math.round(s.a/1000*c.w),c.y,(s.vw/100/1000*c.y/1000).toFixed(1)])});
- rows.push([]);rows.push(['mahalle','ekin','donemde_ekili_ha']);Object.keys(M).sort((a,b)=>a.localeCompare(b,'tr')).forEach(m=>Object.keys(M[m]).forEach(k=>rows.push([m,CROPS[k].n,(M[m][k]/1e4).toFixed(2)])));
+function repCsv(){const {S,M,pa,pb}=LAST;const rows=[['donem_baslangic','donem_bitis','ekin','donemde_ekili_donum','hasat_kaydi','hasat_alani_donum','ort_verim_yuzde','net_su_mm','su_m3','ref_verim_kg_da','uretim_ton']];
+ S.forEach((s,k)=>{const c=CROPS[k];if(!s.ea&&!s.n)return;rows.push([trYM(pa),trYM(pb),c.n,(s.ea/1e3).toFixed(2),s.n,(s.a/1e3).toFixed(2),s.a?(s.vw/s.a).toFixed(0):'',c.w,Math.round(s.a/1000*c.w),c.y,(s.vw/100/1000*c.y/1000).toFixed(1)])});
+ rows.push([]);rows.push(['mahalle','ekin','donemde_ekili_donum']);Object.keys(M).sort((a,b)=>a.localeCompare(b,'tr')).forEach(m=>Object.keys(M[m]).forEach(k=>rows.push([m,CROPS[k].n,(M[m][k]/1e3).toFixed(2)])));
  return '\ufeff'+rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n')}
 function csv(){const rows=[['ilce','mahalle','ada_parsel','parsel_alan_m2','ekin','ekim_ay_yil','hasat_ay_yil','verim_yuzde','net_su_mm','su_m3','ref_verim_kg_da','uretim_kg']];
  D.p.forEach((f,i)=>{if(!isS(i))return;const l=H[i]||[];if(!l.length)rows.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],'','','','','','','','']);
@@ -360,7 +369,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textar
 
 $('crops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=+b.dataset.k;cropBtns();map.getContainer().style.cursor='crosshair';editor()});
 $('bNone').onclick=()=>{brush=null;cropBtns();map.getContainer().style.cursor=''};
-$('bMulti').onclick=e=>{multi=!multi;e.target.textContent='Çoklu seçim: '+(multi?'açık':'kapalı');e.target.classList.toggle('on',multi);e.target.setAttribute('aria-pressed',multi);if(!multi){const o=[...SEL];SEL.clear();restyle(o)}editor()};
+$('bMulti').onclick=e=>{multi=!multi;e.target.textContent='Çoklu seçim: '+(multi?'açık':'kapalı');e.target.classList.toggle('on',multi);e.target.setAttribute('aria-pressed',multi);if(multi)closeBub();if(!multi){const o=[...SEL];SEL.clear();restyle(o)}editor()};
 $('bSelClr').onclick=()=>{const o=[...SEL];SEL.clear();restyle(o);editor()};
 $('bMah').onclick=()=>{const m=+$('sMah').value,k=+$('sCrop').value,ek=bDate();change(D.p.map((f,i)=>i).filter(i=>D.p[i][2]===m),l=>[...l,rec(k,ek)])};
 $('bAutoM').onclick=()=>auto(+$('sMah').value);
@@ -437,14 +446,14 @@ function kml(){const L=expList(),G={};L.forEach(o=>{const k=o.c?CROPS.indexOf(o.
   s+='</Folder>'});return s+'</Document></kml>'}
 async function xlsx(){if(!window.XLSX)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
  const {S,M,pa,pb}=LAST,wb=XLSX.utils.book_new(),add=(n,rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);if(w)ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
- const r1=[['Dönem',perLab()],['Başlangıç',trYM(pa)],['Bitiş',trYM(pb)],[],['Ekin','Dönemde ekili (ha)','Hasat kaydı','Hasat alanı (ha)','Ort. verim %','Net su (mm)','Su (m³)','Ref. verim (kg/da)','Üretim (ton)']];
+ const r1=[['Dönem',perLab()],['Başlangıç',trYM(pa)],['Bitiş',trYM(pb)],[],['Ekin','Dönemde ekili (dönüm)','Hasat kaydı','Hasat alanı (dönüm)','Ort. verim %','Net su (mm)','Su (m³)','Ref. verim (kg/da)','Üretim (ton)']];
  let t=[0,0,0,0,0];S.forEach((s,k)=>{const c=CROPS[k];if(!s.ea&&!s.n)return;const su=s.a/1000*c.w,ton=s.vw/100/1000*c.y/1000;t=[t[0]+s.ea,t[1]+s.n,t[2]+s.a,t[3]+su,t[4]+ton];
-  r1.push([c.n,+(s.ea/1e4).toFixed(2),s.n,+(s.a/1e4).toFixed(2),s.a?+(s.vw/s.a).toFixed(0):'',c.w,Math.round(su),c.y,+ton.toFixed(1)])});
- r1.push(['TOPLAM',+(t[0]/1e4).toFixed(2),t[1],+(t[2]/1e4).toFixed(2),'','',Math.round(t[3]),'',+t[4].toFixed(1)]);
+  r1.push([c.n,+(s.ea/1e3).toFixed(2),s.n,+(s.a/1e3).toFixed(2),s.a?+(s.vw/s.a).toFixed(0):'',c.w,Math.round(su),c.y,+ton.toFixed(1)])});
+ r1.push(['TOPLAM',+(t[0]/1e3).toFixed(2),t[1],+(t[2]/1e3).toFixed(2),'','',Math.round(t[3]),'',+t[4].toFixed(1)]);
  add('Dönem raporu',r1,[18,18,12,16,12,12,14,16,14]);
  const ks=CROPS.map((c,k)=>k).filter(k=>Object.values(M).some(o=>o[k]));const r2=[['Mahalle',...ks.map(k=>CROPS[k].n),'Toplam']];
- Object.keys(M).sort((a,b)=>a.localeCompare(b,'tr')).forEach(m=>{const v=ks.map(k=>M[m][k]?+(M[m][k]/1e4).toFixed(2):0);if(v.some(x=>x))r2.push([m,...v,+v.reduce((a,b)=>a+b,0).toFixed(2)])});
- add('Mahalle x ekin (ha)',r2,[20,...ks.map(()=>12),12]);
+ Object.keys(M).sort((a,b)=>a.localeCompare(b,'tr')).forEach(m=>{const v=ks.map(k=>M[m][k]?+(M[m][k]/1e3).toFixed(2):0);if(v.some(x=>x))r2.push([m,...v,+v.reduce((a,b)=>a+b,0).toFixed(2)])});
+ add('Mahalle x ekin (dönüm)',r2,[20,...ks.map(()=>12),12]);
  const r3=[['İlçe','Mahalle','Ada/Parsel','Parsel alanı (m²)','Ekin','Ekim','Hasat','Verim %','Dönemle çakışıyor']];
  D.p.forEach((f,i)=>{if(!isS(i))return;(H[i]||[]).forEach(r=>r3.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],CROPS[r[0]].n,trYM(r[1]),trYM(r[2]),r[3],(r[1]<=pb&&r[2]>=pa)?'Evet':'']))});
  add('Ekim kayıtları',r3,[10,18,12,16,16,10,10,9,16]);
@@ -506,14 +515,23 @@ $('bCsv').onclick=async()=>{if(!dl){$('sv').textContent='İndirme bu görünümd
 $('bRep').onclick=async()=>{if(!dl){$('sv').textContent='İndirme bu görünümde kullanılamıyor; "Dönem raporu kopyala"yı kullanın.';return}try{await dl.save({filename:'donem_raporu_'+LAST.pa+'_'+LAST.pb+'.csv',data:repCsv()})}catch(e){$('sv').textContent='İndirme iptal edildi.'}};
 $('bRepC').onclick=async()=>{try{await navigator.clipboard.writeText(repCsv());$('sv').textContent='Dönem raporu panoya kopyalandı.'}catch(e){$('sv').textContent='Pano izni verilmedi.'}};
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());$('sv').textContent='CSV panoya kopyalandı (Excel\'e yapıştırabilirsiniz).'}catch(e){$('sv').textContent='Pano izni verilmedi.'}};
-function pick(i){
+function closeBub(){if(POP){const p=POP;POP=null;map.closePopup(p)}}
+function openBub(ll){closeBub();POPEL=document.createElement('div');POPEL.className='info';
+ // Düğme tıklaması içeriği yeniden çizince hedef DOM'dan düşer; Leaflet bunu harita tıklaması sanıp baloncuğu kapatmasın
+ POPEL.addEventListener('click',e=>e.stopPropagation());
+ const p=L.popup({className:'bub',maxWidth:400,minWidth:300,autoPanPadding:[20,20],keepInView:true}).setLatLng(ll).setContent(POPEL);
+ p.on('remove',()=>{if(POP===p){POP=null;editor()}});POP=p;p.openOn(map)}
+function pick(i,ll){
  if(!vis(i)&&!SEL.has(i))return;
  if(multi){if(SEL.has(i))SEL.delete(i);else SEL.add(i);restyle([i]);if(brush!=null)brushApply([i]);editor();return}
  if(brush!=null)brushApply([i]);
- cur=i;editor()}
+ cur=i;if(BUB&&brush==null)openBub(ll||PL[i].getBounds().getCenter());editor()}
+const setBub=v=>{BUB=v;const b=$('bBub');b.textContent='Baloncuk modu: '+(v?'açık':'kapalı');b.classList.toggle('on',v);b.setAttribute('aria-pressed',v);try{localStorage.setItem('sulama-bub',v?'1':'0')}catch(_){}if(!v){closeBub();if(D)editor()}};
+$('bBub').onclick=()=>setBub(!BUB);
+try{if(localStorage.getItem('sulama-bub')==='1')setBub(true)}catch(_){}
 function START(){veriYukle().then(d=>{D=d;load();
  const g=[];
- D.p.forEach((f,i)=>{const pl=L.polygon(dec(f[5]),style(i));PL[i]=pl;pl.on('click',()=>pick(i));g.push(pl)});
+ D.p.forEach((f,i)=>{const pl=L.polygon(dec(f[5]),style(i));PL[i]=pl;pl.on('click',e=>pick(i,e.latlng));g.push(pl)});
  const LC={DF:'#1f4e9e',PE:'#d6127e',CELIK:'#333',B:'#7d5a3c',BA:'#7d5a3c','O-PVC':'#0f8b8d',PVC:'#0f8b8d',KORUGE:'#8a6bbf'};
  const ln=D.l.map(l=>{const lv=D.lv[l[0]],t=lv.split('_')[0];return L.polyline(dec(l[2]),{renderer:R,color:LC[t]||'#d6127e',weight:+lv.split('_')[1]>=300?3.5:2,opacity:.9}).bindTooltip(esc(lv.replace('_',' Ø'))+' · '+fmt(l[1],1)+' m',{sticky:true})});
  const kr=L.layerGroup(D.kr.map(k=>L.polygon(dec(k),{renderer:R,color:'#1f4e9e',weight:1.5,fillOpacity:0,interactive:false})));
