@@ -5,7 +5,7 @@ Bu dosya Claude Code'un her oturumda okuduğu proje bağlamıdır. Değişiklik 
 ## Proje ne yapıyor
 Kocaeli İSU — Kandıra/İzmit sulama alanı (MSUYU sulama hatları çevresi) için parsel bazında **ekim geçmişi takip haritası**.
 - Harita üzerinde kadastro parselleri; sulama alanı = **seçili (sulanan) parseller**. Parsel sulamaya eklenip çıkarılabilir.
-- Her parsel için ekim geçmişi: ekin, ekim ay/yıl, hasat ay/yıl, verim %. Bir parselde birden çok kayıt (ekim geçmişi) tutulur.
+- Her parsel için ekim geçmişi: ekin, ekim ay/yıl, hasat ay/yıl, verim %, alan payı %. Bir parselde birden çok kayıt tutulur; aynı dönemde tarlanın bölümlerine farklı ekinler (pay %) girilebilir. Alanlar dönüm (da) cinsinden gösterilir.
 - Dönem seçimi (ay / 3 aylık çeyrek / yıl / özel aralık), döneme göre renklendirme, dönemler arası gezinme ve oynatma.
 - Dönem raporu: ekin bazında ekili alan, hasat, ortalama verim, su ihtiyacı (net su mm → m³), üretim (ton); mahalle × ekin tablosu.
 - Ayar penceresi: ekin listesi eklenir/silinir; her ekin için renk, net su ihtiyacı (mm), referans verim (kg/da), süre (ay).
@@ -37,7 +37,7 @@ Kocaeli İSU — Kandıra/İzmit sulama alanı (MSUYU sulama hatları çevresi) 
 - **Harita:** Leaflet, `L.canvas` renderer (40 bin poligon için). Altlık: ESRI World Imagery + etiket katmanları (ücretsiz hibrit). OpenStreetMap katmanı kullanıcı isteğiyle kaldırıldı (yüklenmiyordu).
 - **Veri:** Açılışta `veri/meta` okunur, `veri/p0..p{n-1}` parçaları (her biri ≤900 KB string) birleştirilip `JSON.parse` edilir → `D`.
 - **Durum:**
-  - `H[i] = [[ekinIndex, 'YYYY-MM' ekim, 'YYYY-MM' hasat, verim%], ...]` → parsel i'nin ekim geçmişi.
+  - `H[i] = [[ekinIndex, 'YYYY-MM' ekim, 'YYYY-MM' hasat, verim%, pay%], ...]` → parsel i'nin ekim geçmişi. `pay%` (alan payı) isteğe bağlı; yoksa 100 (`PAY(r)`). Raporlarda alan = parsel alanı × pay/100.
   - `X[i] = true|false` → parselin sulama durumunun veri dosyasındaki varsayılandan (`p[i][0]===1`) farkı.
   - `CROPS = [{n ad, c renk, w net su mm, y ref verim kg/da, m süre ay, del silindi}]` → ekin listesi. Silinen ekin kayıtlar bozulmasın diye `del` ile işaretlenir, dizi indeksleri korunur.
 - **Senkron:** Kayıtlar `kayit/s0..s31` (32 parça). Parça seçimi: parsel kimliğinin (`p[i][6]`, ör. `K1299`) hash'i (`shOf`). Her değişiklik 1,2 s gecikmeyle (`save` → `push`) **transaction** ile parçaya birleştirilir; `kayit/meta.P` ekin parametreleridir. `onSnapshot` ile başka kullanıcının değişikliği canlı gelir.

@@ -42,7 +42,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .crops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .crops button{display:flex;align-items:center;justify-content:flex-start;gap:6px;font-weight:600;font-size:14px;min-height:40px;text-align:left}
 .crops button.on{outline:3px solid var(--acc);background:var(--card);color:var(--ink)}
-.info select{width:100%;padding:4px 6px}.info td{padding:3px 2px}.per{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px;display:grid;gap:8px}.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.pin{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.nav{display:grid;grid-template-columns:44px 1fr 44px auto;gap:6px;align-items:center}.nav b{text-align:center;font-size:17px}.info table{table-layout:fixed}.rec{border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:6px}.rec .r1,.rec .r2{display:grid;gap:6px;align-items:center}.rec .r1{grid-template-columns:14px minmax(0,1fr) auto 64px 36px}.rec .r2{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);margin-top:6px}.rec button{min-height:34px;padding:2px 8px}.rec .sw{margin:0}.info input[type=month]{font-size:14px}.info{overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}
+.info select{width:100%;padding:4px 6px}.info td{padding:3px 2px}.per{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px;display:grid;gap:8px}.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.pin{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.nav{display:grid;grid-template-columns:44px 1fr 44px auto;gap:6px;align-items:center}.nav b{text-align:center;font-size:17px}.info table{table-layout:fixed}.rec{border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:6px}.rec .r1,.rec .r2{display:grid;gap:6px;align-items:center}.rec .r1{grid-template-columns:14px minmax(0,1fr) 36px}.rec .r2{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);margin-top:6px}.rec button{min-height:34px;padding:2px 8px}.rec .sw{margin:0}.info input[type=month]{font-size:14px}.info{overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}
+.mix .mx{display:grid;grid-template-columns:14px minmax(0,1fr) 64px auto 34px;gap:6px;align-items:center;margin-top:6px}
+.mix .mx .sw{margin:0}.mix select,.mix input{min-height:34px;padding:2px 6px;font-size:14px}.mix input{text-align:right;width:100%}
+.mix button{min-height:34px;padding:2px 8px}.mix .mxf{margin-top:6px}
 .lyr label{display:flex;gap:8px;align-items:center;font-size:14px;min-height:30px}
 .lyr input{min-height:auto;width:18px;height:18px}
 details summary{cursor:pointer;font-weight:700;min-height:32px}
@@ -125,7 +128,7 @@ body.ro .edit{display:none!important}
 
 
   <div class="sec edit"><h2>Ekin fırçası</h2>
-   <p class="note" style="margin:0 0 8px">Ekini ve ekim ayını seçip parsellere tıklayın: parselin geçmişine yeni bir ekim kaydı eklenir (hasat = ekim + ekinin süresi). "Sulamaya dahil et / Sulamadan çıkar" fırçaları parseli sulama alanına ekler ya da çıkarır.</p>
+   <p class="note" style="margin:0 0 8px">Ekini ve ekim ayını seçip parsellere tıklayın: parselin geçmişine yeni bir ekim kaydı eklenir (hasat = ekim + ekinin süresi). "Sulamaya dahil et / Sulamadan çıkar" fırçaları parseli sulama alanına ekler ya da çıkarır. "Parseli sıfırla" fırçası tıklanan parselin bütün ekim kayıtlarını siler (hiç ekilmemiş gibi olur).</p>
    <div class="row" style="margin-bottom:8px"><label class="note" for="bDate">Fırça ekim ayı</label><input type="month" id="bDate" aria-label="Fırça ekim ayı"></div>
    <div class="crops" id="crops"></div>
    <div class="row" style="margin-top:8px"><button id="bNone">Fırçayı kapat</button><button id="bSet">⚙ Ekin ayarları</button></div>
@@ -145,6 +148,14 @@ body.ro .edit{display:none!important}
     <table class="pct" id="pct"></table>
     <div class="row" style="margin-top:8px"><label class="note"><input type="checkbox" id="cOnly" checked style="width:18px;height:18px;min-height:auto"> Yalnız o ayda ekili olmayan parseller</label></div>
     <div class="row" style="margin-top:6px"><button id="bAutoM">Seçili mahalleye</button><button id="bAutoA">Tüm sulama alanına</button></div>
+   </details>
+   <details id="dRep" style="margin-top:10px"><summary>Dönemdeki ekinleri değiştir</summary>
+    <p class="note">Seçtiğiniz dönemle çakışan ekim kayıtları silinir; yerine aşağıdaki ekin(ler) dönemin ilk ayında ekilmiş olarak yazılır (hasat = ekim + ekinin süresi). Tarlanın bir kısmına bir ekin, kalanına başka ekin ekildiyse her ekini alan payıyla (%) girin.</p>
+    <div class="pin"><label class="note" for="rA">Başlangıç</label><input type="month" id="rA" aria-label="Değiştirilecek dönemin başlangıcı"><label class="note" for="rB">Bitiş</label><input type="month" id="rB" aria-label="Değiştirilecek dönemin bitişi"></div>
+    <div class="row" style="margin-top:6px"><label class="note" for="rT">Hangi parseller</label><select id="rT" style="flex:1"><option value="sel">Seçili parsel(ler) — çoklu seçim ya da tıklanan parsel</option><option value="mah">Yukarıda seçili mahalle</option><option value="all">Tüm sulama alanı</option></select></div>
+    <div id="rMix" class="mix"></div>
+    <div class="row" style="margin-top:6px"><label class="note" for="rV">Verim %</label><input type="number" id="rV" min="0" max="300" step="5" value="100" style="width:80px"><button id="bRepl">Dönemdeki ekinleri değiştir</button></div>
+    <p class="note" id="rMsg" role="status" style="margin:6px 0 0"></p>
    </details>
    <div class="row" style="margin-top:10px"><button id="bUndo">Geri al</button><button id="bClr">Tüm kayıtları sil</button><button id="bReset">Sulama alanını ilk haline döndür</button></div>
   </div>
@@ -219,7 +230,10 @@ function dec(a){const o=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a
 const isS=i=>(i in X)?X[i]:D.p[i][0]===1;
 const active=(i,ym)=>(H[i]||[]).filter(r=>r[1]<=ym&&ym<=r[2]);
 const inPer=(i)=>{const [a,b]=per();return (H[i]||[]).filter(r=>r[1]<=b&&r[2]>=a).map(r=>[r,Math.min(ymN(r[2]),ymN(b))-Math.max(ymN(r[1]),ymN(a))+1]).sort((x,y)=>y[1]-x[1]).map(x=>x[0])};
-const overlaps=l=>{const s=[...l].sort((a,b)=>a[1]<b[1]?-1:1);for(let j=1;j<s.length;j++)if(s[j][1]<=s[j-1][2])return true;return false};
+// Kaydın 5. alanı: parselin yüzde kaçına ekildiği (alan payı). Eski 4 alanlı kayıtlarda yoktur, %100 sayılır.
+const PAY=r=>r[4]==null?100:r[4];
+// Aynı ayda tarlada olan kayıtların pay toplamı %100'ü aşıyor mu
+const overlaps=l=>l.some(r=>l.filter(q=>q[1]<=r[1]&&r[1]<=q[2]).reduce((a,q)=>a+PAY(q),0)>100);
 const INV={renderer:null,weight:0,opacity:0,fill:true,fillOpacity:0,dashArray:null};
 const vis=i=>isS(i)?SHS:SHO;
 function style(i){const st=style0(i);if(!('opacity' in st))st.opacity=1;st.fill=true;if(!('dashArray' in st))st.dashArray=null;return st}
@@ -273,16 +287,18 @@ function done(ids){restyle(ids);save();summary();editor()}
 function setS(ids,v){if(RO){$('sv').textContent='Salt okunur kullanıcısınız: düzenleme yetkiniz yok.';return}snap(ids);ids.forEach(i=>{if((D.p[i][0]===1)===v)delete X[i];else X[i]=v;if(!v)delete H[i]});done(ids)}
 function change(ids,fn){if(RO){$('sv').textContent='Salt okunur kullanıcısınız: düzenleme yetkiniz yok.';return}ids=ids.filter(isS);if(!ids.length)return;snap(ids);
  ids.forEach(i=>{const r=fn((H[i]||[]).map(e=>e.slice()),i);if(r&&r.length)H[i]=r.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);else delete H[i]});done(ids)}
-const rec=(k,ek)=>[k,ek,addM(ek,CROPS[k].m-1),100];
+const rec=(k,ek,v=100,p=100)=>[k,ek,addM(ek,CROPS[k].m-1),v,p];
 function bDate(){const v=$('bDate').value;return okYM(v)?v:VD}
 function brushApply(ids){if(brush==null)return;
  if(brush===-2)return setS(ids,true);
  if(brush===-3)return setS(ids,false);
  const ek=bDate();
  if(brush===-1)return change(ids,l=>l.filter(r=>!(r[1]<=ek&&ek<=r[2])));
+ if(brush===-4)return change(ids,()=>[]);
  change(ids,l=>l.some(r=>r[0]===brush&&r[1]===ek)?l:[...l,rec(brush,ek)])}
 function cropBtns(){$('crops').innerHTML=LIVE().map(k=>[CROPS[k],k]).map(([c,k])=>`<button data-k="${k}" class="${brush===k?'on':''}"><span class="sw" style="background:${c.c}"></span>${esc(c.n)}</button>`).join('')+
  `<button data-k="-1" class="${brush===-1?'on':''}"><span class="sw" style="background:#fff"></span>O aydaki kaydı sil</button>`+
+ `<button data-k="-4" class="${brush===-4?'on':''}"><span class="sw" style="background:repeating-linear-gradient(45deg,#fff 0 2px,#c0392b 2px 4px)"></span>Parseli sıfırla</button>`+
  `<button data-k="-2" class="${brush===-2?'on':''}"><span class="sw" style="background:#b9e3a8;border-color:#1d5e2a"></span>Sulamaya dahil et</button>`+
  `<button data-k="-3" class="${brush===-3?'on':''}"><span class="sw" style="background:transparent;border:2px dashed #8f9a8e"></span>Sulamadan çıkar</button>`;
  $('sCrop').innerHTML=LIVE().map(k=>`<option value="${k}">${esc(CROPS[k].n)}</option>`).join('')}
@@ -291,6 +307,19 @@ function pctTable(){const P={'Buğday':30,'Mısır':20,'Fasulye':10,'Marul':5,'D
 const cropSel=(k,attr)=>`<select ${attr} aria-label="Ekin">${CROPS.map((c,j)=>[c,j]).filter(([c,j])=>!c.del||j===k).map(([c,j])=>`<option value="${j}" ${j===k?'selected':''}>${esc(c.n)}</option>`).join('')}</select>`;
 const mIn=(v,attr,lab)=>`<input type="month" value="${esc(v)}" ${attr} aria-label="${lab}" style="width:100%;min-height:34px;padding:2px 4px;font-size:14px">`;
 const nIn=(v,attr,lab)=>`<input type="number" min="0" max="300" step="5" value="${v}" ${attr} aria-label="${lab}" style="width:100%;min-height:34px;padding:2px 4px;text-align:right;font-size:14px">`;
+// Ekin karışımı: aynı dönemde parselin %x'ine bir ekin, %y'sine başka ekin. Satırlar [ekinIndex, pay%].
+const mixRow=(k,p)=>`<div class="mx"><span class="sw" style="background:${CROPS[k].c}"></span>${cropSel(k,'data-mk')}<input type="number" min="1" max="100" step="5" value="${p}" data-mp aria-label="Alan payı yüzdesi"><span class="note">%</span><button type="button" data-mx aria-label="Satırı sil">×</button></div>`;
+function mixRead(el){return [...el.querySelectorAll('.mx')].map(d=>[+d.querySelector('[data-mk]').value,Math.min(100,Math.max(0,+d.querySelector('[data-mp]').value||0))]).filter(r=>r[1]>0)}
+function mixBox(el,rows){el.innerHTML=rows.map(([k,p])=>mixRow(k,p)).join('')+'<div class="row mxf"><button type="button" data-madd>+ Ekin ekle</button><span class="note" data-mt></span></div>';
+ const upd=()=>{const t=mixRead(el).reduce((a,r)=>a+r[1],0),s=el.querySelector('[data-mt]');s.textContent='Toplam pay: %'+fmt(t)+(t>100?' — %100\'ü aşıyor':'');s.style.color=t>100?'#c0392b':''};
+ el.oninput=upd;
+ el.onchange=e=>{if(e.target.matches('[data-mk]'))e.target.closest('.mx').querySelector('.sw').style.background=CROPS[+e.target.value].c;upd()};
+ el.onclick=e=>{const t=e.target;
+  if(t.matches('[data-mx]')){if(el.querySelectorAll('.mx').length>1)t.closest('.mx').remove();upd()}
+  else if(t.matches('[data-madd]')){const cr=mixRead(el),used=cr.reduce((a,r)=>a+r[1],0),k=LIVE().find(k=>!cr.some(r=>r[0]===k))??LIVE()[0];
+   t.closest('.mxf').insertAdjacentHTML('beforebegin',mixRow(k,Math.max(5,100-used)));upd();if(POP)POP.update()}};
+ upd()}
+const mixRecs=(rows,ek,v)=>rows.map(([k,p])=>rec(k,ek,v,p));
 // Baloncuk modu açık ve tek parsel seçiliyse düzenleyici harita baloncuğunda, değilse yan panelde çizilir
 function editor(){const inB=!!POP&&!multi&&cur!=null;const box=inB?POPEL:$('info');
  if(inB)$('info').innerHTML='<span class="note">Parsel bilgisi haritadaki baloncukta. Baloncuk modunu kapatırsanız burada görünür.</span>';
@@ -299,32 +328,34 @@ function editor0(box){
  if(!multi&&cur==null){box.textContent='Haritada bir parsele tıklayın.';return}
  let head='';const tg=multi?[...SEL]:[cur];
  if(multi){const a=tg.reduce((s,i)=>s+D.p[i][4],0),ns=tg.filter(isS).length;
-  head=`<b>${fmt(tg.length)} parsel seçili</b> · ${fmt(a/1e3,1)} dönüm · ${fmt(ns)} tanesi sulamada`+(tg.length?`<div class="row" style="margin-top:6px"><button id="bIn">Seçilileri sulamaya dahil et</button><button id="bOut">Seçilileri sulamadan çıkar</button></div>`:'<br><span class="note">Haritada parsellere tıklayarak seçin.</span>')}
+  head=`<b>${fmt(tg.length)} parsel seçili</b> · ${fmt(a/1e3,1)} dönüm · ${fmt(ns)} tanesi sulamada`+(tg.length?`<div class="row" style="margin-top:6px"><button id="bIn">Seçilileri sulamaya dahil et</button><button id="bOut">Seçilileri sulamadan çıkar</button></div>`:'<br><span class="note">Haritada parsellere tıklayarak seçin.</span>')+(tg.some(i=>H[i])?'<div class="row edit" style="margin-top:6px"><button id="bRst" data-l="Seçilileri sıfırla (bütün kayıtlarını sil)">Seçilileri sıfırla (bütün kayıtlarını sil)</button></div>':'')}
  else{const f=D.p[cur];const st=isS(cur)?'Sulama alanında':(f[0]===2?'Sulama dışı (kırsal yerleşim)':'Sulama dışı');const man=(cur in X)?' (elle değiştirildi)':'';
-  head=`<b>${esc(f[3]||'(etiketsiz)')}</b> · ${esc(ILCE[f[1]])} / ${esc(D.mah[f[2]])}<br>Alan: ${fmt(f[4]/1e3,2)} dönüm (${fmt(f[4])} m²) · ${esc(st+man)}${isS(cur)?(()=>{const a=inPer(cur);return '<br>Dönemde ('+esc(perLab())+'): '+(a.length?a.map(r=>`<span class="sw" style="background:${CROPS[r[0]].c}"></span>${esc(CROPS[r[0]].n)}`).join(', '):'<span class="note">ekili değil</span>')})():''}<div class="row" style="margin-top:6px">${isS(cur)?'<button id="bOut">Sulama alanından çıkar</button>':'<button id="bIn">Sulama alanına dahil et</button>'}</div>`}
- const wire=()=>{const bi=$('bIn'),bo=$('bOut');if(bi)bi.onclick=()=>setS(tg,true);if(bo)bo.onclick=()=>setS(tg,false)};
+  head=`<b>${esc(f[3]||'(etiketsiz)')}</b> · ${esc(ILCE[f[1]])} / ${esc(D.mah[f[2]])}<br>Alan: ${fmt(f[4]/1e3,2)} dönüm (${fmt(f[4])} m²) · ${esc(st+man)}${isS(cur)?(()=>{const a=inPer(cur);return '<br>Dönemde ('+esc(perLab())+'): '+(a.length?a.map(r=>`<span class="sw" style="background:${CROPS[r[0]].c}"></span>${esc(CROPS[r[0]].n)}`).join(', '):'<span class="note">ekili değil</span>')})():''}<div class="row" style="margin-top:6px">${isS(cur)?'<button id="bOut">Sulama alanından çıkar</button>':'<button id="bIn">Sulama alanına dahil et</button>'}${H[cur]?'<button id="bRst" class="edit" data-l="Parseli sıfırla">Parseli sıfırla</button>':''}</div>`}
+ const wire=()=>{const bi=$('bIn'),bo=$('bOut'),br=$('bRst');if(bi)bi.onclick=()=>setS(tg,true);if(bo)bo.onclick=()=>setS(tg,false);
+  // Sıfırla: parselin bütün ekim kayıtları silinir, hiç ekilmemiş gibi olur (Geri al ile döner)
+  if(br)br.onclick=()=>confirm2(br,br.dataset.l,()=>change(tg,()=>[]))};
  const T=tg.filter(isS);if(!T.length){box.innerHTML=head;wire();return}
- const k0=(brush!=null&&brush>=0)?brush:0,ek0=bDate();
- const form=`<div style="margin-top:10px;font-weight:700">Yeni ekim kaydı</div><table style="margin-top:4px"><colgroup><col><col style="width:30%"><col style="width:30%"></colgroup><tr><th>Ekin</th><th>Ekim</th><th>Hasat</th></tr><tr><td>${cropSel(k0,'id="nK"')}</td><td>${mIn(ek0,'id="nE"','Ekim ayı')}</td><td>${mIn(addM(ek0,CROPS[k0].m-1),'id="nH"','Hasat ayı')}</td></tr></table>`+
-  `<div class="row" style="margin-top:6px"><label class="note" for="nV">Verim %</label><input type="number" id="nV" min="0" max="300" step="5" value="100" style="width:80px"><button id="bAddRec">${multi?'Seçili '+fmt(T.length)+' parsele ekle':'Kaydı ekle'}</button></div>`;
+ const k0=(brush!=null&&brush>=0)?brush:LIVE()[0],ek0=bDate();
+ const form=`<div style="margin-top:10px;font-weight:700">Yeni ekim kaydı</div><div class="pin" style="margin-top:4px"><label class="note" for="nE">Ekim</label>${mIn(ek0,'id="nE"','Ekim ayı')}<label class="note" for="nV">Verim %</label><input type="number" id="nV" min="0" max="300" step="5" value="100" style="width:100%;min-height:34px;padding:2px 6px;text-align:right;font-size:14px"></div>`+
+  `<div id="nMix" class="mix"></div><p class="note" style="margin:4px 0">Tarlanın bir kısmına bir ekin, kalanına başka ekin ekildiyse "+ Ekin ekle" ile her ekini alan payıyla (%) girin. Hasat = ekim + ekinin süresi; eklendikten sonra geçmişten değiştirilebilir.</p>`+
+  `<div class="row"><button id="bAddRec">${multi?'Seçili '+fmt(T.length)+' parsele ekle':'Kaydı ekle'}</button></div>`;
  let tbl='';
  if(!multi){const l=H[cur]||[];
-  tbl=`<div style="margin-top:10px;font-weight:700">Ekim geçmişi (${l.length} kayıt)</div>`+(l.length?l.map((r,j)=>`<div class="rec"${(()=>{const [a,b]=per();return r[1]<=b&&r[2]>=a})()?' style="background:color-mix(in srgb,'+CROPS[r[0]].c+' 22%,transparent)"':''}><div class="r1"><span class="sw" style="background:${CROPS[r[0]].c}"></span>${cropSel(r[0],`data-j="${j}" data-f="0"`)}<label class="note">Verim %</label>${nIn(r[3],`data-j="${j}" data-f="3"`,'Verim yüzdesi')}<button data-del="${j}" aria-label="Kaydı sil">×</button></div><div class="r2"><label class="note">Ekim</label>${mIn(r[1],`data-j="${j}" data-f="1"`,'Ekim ayı')}<label class="note">Hasat</label>${mIn(r[2],`data-j="${j}" data-f="2"`,'Hasat ayı')}</div></div>`).join(''):'<p class="note" style="margin:4px 0">Henüz kayıt yok.</p>')+
-   (overlaps(l)?'<p class="note" style="color:#c0392b;margin:4px 0">Uyarı: bu parselde tarihleri çakışan kayıtlar var.</p>':'')+
+  tbl=`<div style="margin-top:10px;font-weight:700">Ekim geçmişi (${l.length} kayıt)</div>`+(l.length?l.map((r,j)=>`<div class="rec"${(()=>{const [a,b]=per();return r[1]<=b&&r[2]>=a})()?' style="background:color-mix(in srgb,'+CROPS[r[0]].c+' 22%,transparent)"':''}><div class="r1"><span class="sw" style="background:${CROPS[r[0]].c}"></span>${cropSel(r[0],`data-j="${j}" data-f="0"`)}<button data-del="${j}" aria-label="Kaydı sil">×</button></div><div class="r2"><label class="note">Ekim</label>${mIn(r[1],`data-j="${j}" data-f="1"`,'Ekim ayı')}<label class="note">Hasat</label>${mIn(r[2],`data-j="${j}" data-f="2"`,'Hasat ayı')}</div><div class="r2"><label class="note">Alan payı %</label>${nIn(PAY(r),`data-j="${j}" data-f="4" max="100"`,'Alan payı yüzdesi')}<label class="note">Verim %</label>${nIn(r[3],`data-j="${j}" data-f="3"`,'Verim yüzdesi')}</div></div>`).join(''):'<p class="note" style="margin:4px 0">Henüz kayıt yok.</p>')+
+   (overlaps(l)?'<p class="note" style="color:#c0392b;margin:4px 0">Uyarı: aynı ayda tarlada olan kayıtların alan payı toplamı %100\'ü aşıyor.</p>':'')+
    (l.some(r=>r[2]<r[1])?'<p class="note" style="color:#c0392b;margin:4px 0">Uyarı: hasadı ekimden önce olan kayıt var.</p>':'')}
  box.innerHTML=head+tbl+form;wire();
- $('nK').onchange=()=>{const e=$('nE').value;if(okYM(e))$('nH').value=addM(e,CROPS[+$('nK').value].m-1)};
- $('nE').onchange=()=>{const e=$('nE').value;if(okYM(e))$('nH').value=addM(e,CROPS[+$('nK').value].m-1)};
- $('bAddRec').onclick=()=>{const k=+$('nK').value,e=$('nE').value,h=$('nH').value,v=Math.max(0,+$('nV').value||0);if(!okYM(e)||!okYM(h)){$('nE').focus();return}change(T,l=>[...l,[k,e,h,v]])};
- box.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{const j=+el.dataset.j,f=+el.dataset.f;const val=f===1||f===2?el.value:Math.max(0,+el.value||0);if((f===1||f===2)&&!okYM(val))return;
+ mixBox($('nMix'),[[k0,100]]);
+ $('bAddRec').onclick=()=>{const e=$('nE').value,v=Math.max(0,+$('nV').value||0),rows=mixRead($('nMix'));if(!okYM(e)){$('nE').focus();return}if(!rows.length)return;change(T,l=>[...l,...mixRecs(rows,e,v)])};
+ box.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{const j=+el.dataset.j,f=+el.dataset.f;const val=f===1||f===2?el.value:f===4?Math.min(100,Math.max(1,+el.value||100)):Math.max(0,+el.value||0);if((f===1||f===2)&&!okYM(val))return;
   change([cur],l=>{l[j][f]=val;if(f===0||f===1){}return l})});
  box.querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>change([cur],l=>{l.splice(+el.dataset.del,1);return l}))}
 function summary(){const [pa,pb]=per();const S=CROPS.map(()=>({n:0,a:0,vw:0,ea:0})),M={};let na=0,ha=0,su=0,ton=0,ns=0,tot=0,nrec=0;
  D.p.forEach((f,i)=>{if(!isS(i))return;ns++;tot+=f[4];const l=H[i]||[];nrec+=l.length;
-  const ov=l.filter(r=>r[1]<=pb&&r[2]>=pa);if(ov.length){na++;ha+=f[4]}
+  const ov=l.filter(r=>r[1]<=pb&&r[2]>=pa);if(ov.length){na++;ha+=f[4]*Math.min(100,ov.reduce((a,r)=>a+PAY(r),0))/100}
   const m=D.mah[f[2]];M[m]=M[m]||{};
-  ov.forEach(r=>{S[r[0]].ea+=f[4];M[m][r[0]]=(M[m][r[0]]||0)+f[4]});
-  l.forEach(r=>{if(r[2]<pa||r[2]>pb)return;const s=S[r[0]];s.n++;s.a+=f[4];s.vw+=f[4]*r[3]})});
+  ov.forEach(r=>{const a=f[4]*PAY(r)/100;S[r[0]].ea+=a;M[m][r[0]]=(M[m][r[0]]||0)+a});
+  l.forEach(r=>{if(r[2]<pa||r[2]>pb)return;const s=S[r[0]],a=f[4]*PAY(r)/100;s.n++;s.a+=a;s.vw+=a*r[3]})});
  S.forEach((s,k)=>{su+=s.a/1000*CROPS[k].w;ton+=s.vw/100/1000*CROPS[k].y/1000});LAST={S,M,pa,pb};
  $('kAta').textContent=fmt(na);$('kHa').textContent=fmt(ha/1e3,0);$('kSu').textContent=fmt(su/1000,0);
  const L_=perLab();$('hSum').textContent='Dönem raporu: '+L_;$('hMah').textContent='Mahalle × ekin, dönemde ekili alan (dönüm): '+L_;
@@ -332,10 +363,13 @@ function summary(){const [pa,pb]=per();const S=CROPS.map(()=>({n:0,a:0,vw:0,ea:0
  $('tSum').innerHTML='<tr><th>Ekin</th><th class="n">Dönemde ekili (dönüm)</th><th class="n">Hasat kaydı</th><th class="n">Hasat alanı (dönüm)</th><th class="n">Ort. verim %</th><th class="n">Süre (ay)</th><th class="n">mm</th><th class="n">Su (bin m³)</th><th class="n">kg/da</th><th class="n">Üretim (ton)</th></tr>'+
   CROPS.map((c,k)=>[c,k]).filter(([c,k])=>!c.del||S[k].n||S[k].ea).map(([c,k])=>{const s=S[k];return `<tr><td><span class="sw" style="background:${c.c}"></span>${esc(c.n)}</td><td class="n">${fmt(s.ea/1e3,1)}</td><td class="n">${fmt(s.n)}</td><td class="n">${fmt(s.a/1e3,1)}</td><td class="n">${s.a?fmt(s.vw/s.a,0):''}</td><td class="n">${inp(k,'m',c.m,1)}</td><td class="n">${inp(k,'w',c.w,10)}</td><td class="n">${fmt(s.a/1000*c.w/1000,0)}</td><td class="n">${inp(k,'y',c.y,50)}</td><td class="n">${fmt(s.vw/100/1000*c.y/1000,0)}</td></tr>`}).join('')+
   `<tr><th>Toplam</th><th class="n">${fmt(S.reduce((a,s)=>a+s.ea,0)/1e3,1)}</th><th class="n">${fmt(S.reduce((a,s)=>a+s.n,0))}</th><th class="n">${fmt(S.reduce((a,s)=>a+s.a,0)/1e3,1)}</th><th></th><th></th><th></th><th class="n">${fmt(su/1000,0)}</th><th></th><th class="n">${fmt(ton,0)}</th></tr>`+
-  `<tr><td colspan="10" class="note">Sulama alanı: ${fmt(ns)} parsel, ${fmt(tot/1e3,0)} dönüm · dönemde ekili ${fmt(na)} parsel (${fmt(ha/1e3,0)} dönüm) · toplam ${fmt(nrec)} ekim kaydı. "Dönemde ekili" bir parselde dönemle çakışan her kaydı sayar; aynı dönemde iki ekin varsa parsel alanı ikisine de yazılır.</td></tr>`;
+  `<tr><td colspan="10" class="note">Sulama alanı: ${fmt(ns)} parsel, ${fmt(tot/1e3,0)} dönüm · dönemde ekili ${fmt(na)} parsel (${fmt(ha/1e3,0)} dönüm) · toplam ${fmt(nrec)} ekim kaydı. "Dönemde ekili" bir parselde dönemle çakışan her kaydı, kaydın alan payı (%) kadar alanla sayar. Bir parselde aynı anda birden çok ekin varsa alan paylarına göre bölünür; dönem içinde art arda ekilen ekinlerin her biri kendi payıyla yazılır. Üstteki "dönemde ekili alan" göstergesinde ise bir parsel en çok kendi alanı kadar sayılır.</td></tr>`;
  const used=CROPS.map((c,k)=>k).filter(k=>Object.values(M).some(o=>o[k]));
- $('tMah').innerHTML=used.length?'<tr><th>Mahalle</th>'+used.map(k=>`<th class="n"><span class="sw" style="background:${CROPS[k].c}" title="${esc(CROPS[k].n)}"></span>${esc(CROPS[k].n.slice(0,6))}</th>`).join('')+'</tr>'+
-  Object.keys(M).filter(m=>used.some(k=>M[m][k])).sort((a,b)=>a.localeCompare(b,'tr')).map(m=>`<tr><td>${esc(m)}</td>`+used.map(k=>`<td class="n">${M[m][k]?fmt(M[m][k]/1e3,1):''}</td>`).join('')+'</tr>').join(''):'<tr><td class="note">Bu dönemde ekili kayıt yok.</td></tr>'}
+ const ms=Object.keys(M).filter(m=>used.some(k=>M[m][k])).sort((a,b)=>a.localeCompare(b,'tr'));
+ const rT=m=>used.reduce((a,k)=>a+(M[m][k]||0),0),cT=k=>ms.reduce((a,m)=>a+(M[m][k]||0),0);
+ $('tMah').innerHTML=used.length?'<tr><th>Mahalle</th>'+used.map(k=>`<th class="n"><span class="sw" style="background:${CROPS[k].c}" title="${esc(CROPS[k].n)}"></span>${esc(CROPS[k].n.slice(0,6))}</th>`).join('')+'<th class="n">Toplam</th></tr>'+
+  ms.map(m=>`<tr><td>${esc(m)}</td>`+used.map(k=>`<td class="n">${M[m][k]?fmt(M[m][k]/1e3,1):''}</td>`).join('')+`<th class="n">${fmt(rT(m)/1e3,1)}</th></tr>`).join('')+
+  '<tr><th>Toplam</th>'+used.map(k=>`<th class="n">${fmt(cT(k)/1e3,1)}</th>`).join('')+`<th class="n">${fmt(ms.reduce((a,m)=>a+rT(m),0)/1e3,1)}</th></tr>`:'<tr><td class="note">Bu dönemde ekili kayıt yok.</td></tr>'}
 function hash(i){let h=2166136261^i;h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^h>>>16)>>>0}
 function auto(mahIdx){const pe=[...document.querySelectorAll('[data-p]')];const ks=pe.map(e=>+e.dataset.p);const p=pe.map(e=>Math.max(0,+e.value||0));const T=p.reduce((a,b)=>a+b,0);if(!T)return;
  const only=$('cOnly').checked,ek=bDate();
@@ -347,9 +381,9 @@ function repCsv(){const {S,M,pa,pb}=LAST;const rows=[['donem_baslangic','donem_b
  S.forEach((s,k)=>{const c=CROPS[k];if(!s.ea&&!s.n)return;rows.push([trYM(pa),trYM(pb),c.n,(s.ea/1e3).toFixed(2),s.n,(s.a/1e3).toFixed(2),s.a?(s.vw/s.a).toFixed(0):'',c.w,Math.round(s.a/1000*c.w),c.y,(s.vw/100/1000*c.y/1000).toFixed(1)])});
  rows.push([]);rows.push(['mahalle','ekin','donemde_ekili_donum']);Object.keys(M).sort((a,b)=>a.localeCompare(b,'tr')).forEach(m=>Object.keys(M[m]).forEach(k=>rows.push([m,CROPS[k].n,(M[m][k]/1e3).toFixed(2)])));
  return '\ufeff'+rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n')}
-function csv(){const rows=[['ilce','mahalle','ada_parsel','parsel_alan_m2','ekin','ekim_ay_yil','hasat_ay_yil','verim_yuzde','net_su_mm','su_m3','ref_verim_kg_da','uretim_kg']];
- D.p.forEach((f,i)=>{if(!isS(i))return;const l=H[i]||[];if(!l.length)rows.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],'','','','','','','','']);
-  l.forEach(([k,e,h,v])=>{const c=CROPS[k];rows.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],c.n,trYM(e),trYM(h),v,c.w,Math.round(f[4]/1000*c.w),c.y,Math.round(f[4]/1000*c.y*v/100)])})});
+function csv(){const rows=[['ilce','mahalle','ada_parsel','parsel_alan_m2','ekin','ekim_ay_yil','hasat_ay_yil','alan_payi_yuzde','ekili_alan_donum','verim_yuzde','net_su_mm','su_m3','ref_verim_kg_da','uretim_kg']];
+ D.p.forEach((f,i)=>{if(!isS(i))return;const l=H[i]||[];if(!l.length)rows.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],'','','','','','','','','','']);
+  l.forEach(r=>{const [k,e,h,v]=r,c=CROPS[k],p=PAY(r),a=f[4]*p/100;rows.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],c.n,trYM(e),trYM(h),p,(a/1000).toFixed(2),v,c.w,Math.round(a/1000*c.w),c.y,Math.round(a/1000*c.y*v/100)])})});
  return '﻿'+rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n')}
 $('bDate').value=VD;
 function setPer(){$('pLab').textContent=perLab();const [pa,pb]=per();$('vA').value=pa;$('vB').value=pb;document.querySelectorAll('[data-pm]').forEach(b=>{b.classList.toggle('on',b.dataset.pm===PM);b.setAttribute('aria-pressed',b.dataset.pm===PM)});
@@ -372,6 +406,20 @@ $('bNone').onclick=()=>{brush=null;cropBtns();map.getContainer().style.cursor=''
 $('bMulti').onclick=e=>{multi=!multi;e.target.textContent='Çoklu seçim: '+(multi?'açık':'kapalı');e.target.classList.toggle('on',multi);e.target.setAttribute('aria-pressed',multi);if(multi)closeBub();if(!multi){const o=[...SEL];SEL.clear();restyle(o)}editor()};
 $('bSelClr').onclick=()=>{const o=[...SEL];SEL.clear();restyle(o);editor()};
 $('bMah').onclick=()=>{const m=+$('sMah').value,k=+$('sCrop').value,ek=bDate();change(D.p.map((f,i)=>i).filter(i=>D.p[i][2]===m),l=>[...l,rec(k,ek)])};
+// Dönemdeki ekinleri değiştir: dönemle çakışan kayıtları sil, yerine seçilen ekin karışımını dönem başına yaz
+$('dRep').addEventListener('toggle',()=>{if(!$('dRep').open)return;const [a,b]=per();$('rA').value=a;$('rB').value=b;$('rMsg').textContent='';if(!$('rMix').children.length)mixBox($('rMix'),[[LIVE()[0],100]])});
+function replTargets(){const t=$('rT').value;
+ if(t==='sel')return multi?[...SEL]:(cur!=null?[cur]:[]);
+ if(t==='mah'){const m=+$('sMah').value;return D.p.map((f,i)=>i).filter(i=>D.p[i][2]===m)}
+ return D.p.map((f,i)=>i)}
+$('bRepl').onclick=()=>{const a=$('rA').value,b=$('rB').value,msg=s=>{$('rMsg').textContent=s};
+ if(!okYM(a)||!okYM(b))return msg('Başlangıç ve bitiş ayını girin.');
+ const [pa,pb]=a<=b?[a,b]:[b,a],rows=mixRead($('rMix')),v=Math.max(0,+$('rV').value||0);
+ if(!rows.length)return msg('En az bir ekin girin.');
+ const ids=replTargets().filter(isS);if(!ids.length)return msg($('rT').value==='sel'?'Önce haritada parsel seçin (tek tıklama ya da çoklu seçim).':'Hedefte sulama alanında parsel yok.');
+ const go=()=>{change(ids,l=>[...l.filter(r=>!(r[1]<=pb&&r[2]>=pa)),...mixRecs(rows,pa,v)]);
+  msg(fmt(ids.length)+' parselde '+trYM(pa)+' – '+trYM(pb)+' dönemindeki ekinler değiştirildi. Geri almak için "Geri al".')};
+ if(ids.length>1){if($('bRepl').dataset.c!=='1')msg(fmt(ids.length)+' parselin '+trYM(pa)+' – '+trYM(pb)+' dönemindeki kayıtları değişecek. Onay için tekrar basın.');confirm2($('bRepl'),'Dönemdeki ekinleri değiştir',go)}else go()};
 $('bAutoM').onclick=()=>auto(+$('sMah').value);
 $('bAutoA').onclick=()=>auto(null);
 $('bUndo').onclick=()=>{const h=hist.pop();if(!h)return;h.forEach(([i,v,x])=>{if(v)H[i]=v;else delete H[i];if(x===undefined)delete X[i];else X[i]=x});done(h.map(x=>x[0]))};
@@ -442,7 +490,7 @@ function kml(){const L=expList(),G={};L.forEach(o=>{const k=o.c?CROPS.indexOf(o.
  let s='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>'+xe('Sulama parselleri — '+perLab())+'</name>';
  Object.keys(G).forEach(k=>{const c=k<0?null:CROPS[k],hx=c?c.c:'#b9e3a8';s+=`<Style id="s${k<0?'x':k}"><LineStyle><color>${kc(hx,'ff')}</color><width>1</width></LineStyle><PolyStyle><color>${kc(hx,'99')}</color></PolyStyle></Style>`});
  Object.keys(G).forEach(k=>{const c=k<0?null:CROPS[k];s+='<Folder><name>'+xe(c?c.n:'Ekilmemiş')+' ('+G[k].length+')</name>';
-  G[k].forEach(({i,f,r})=>{const cs=ll(i);cs.push(cs[0]);s+=`<Placemark><name>${xe(f[3]||'')}</name><styleUrl>#s${k<0?'x':k}</styleUrl><ExtendedData><Data name="ilce"><value>${xe(ILCE[f[1]])}</value></Data><Data name="mahalle"><value>${xe(D.mah[f[2]])}</value></Data><Data name="alan_m2"><value>${f[4]}</value></Data><Data name="ekin"><value>${xe(c?c.n:'')}</value></Data><Data name="ekim"><value>${r?trYM(r[1]):''}</value></Data><Data name="hasat"><value>${r?trYM(r[2]):''}</value></Data><Data name="verim_yuzde"><value>${r?r[3]:''}</value></Data></ExtendedData><Polygon><outerBoundaryIs><LinearRing><coordinates>${cs.map(p=>p[0].toFixed(7)+','+p[1].toFixed(7)+',0').join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`});
+  G[k].forEach(({i,f,r})=>{const cs=ll(i);cs.push(cs[0]);s+=`<Placemark><name>${xe(f[3]||'')}</name><styleUrl>#s${k<0?'x':k}</styleUrl><ExtendedData><Data name="ilce"><value>${xe(ILCE[f[1]])}</value></Data><Data name="mahalle"><value>${xe(D.mah[f[2]])}</value></Data><Data name="alan_m2"><value>${f[4]}</value></Data><Data name="ekin"><value>${xe(c?c.n:'')}</value></Data><Data name="ekim"><value>${r?trYM(r[1]):''}</value></Data><Data name="hasat"><value>${r?trYM(r[2]):''}</value></Data><Data name="alan_payi_yuzde"><value>${r?PAY(r):''}</value></Data><Data name="verim_yuzde"><value>${r?r[3]:''}</value></Data></ExtendedData><Polygon><outerBoundaryIs><LinearRing><coordinates>${cs.map(p=>p[0].toFixed(7)+','+p[1].toFixed(7)+',0').join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`});
   s+='</Folder>'});return s+'</Document></kml>'}
 async function xlsx(){if(!window.XLSX)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
  const {S,M,pa,pb}=LAST,wb=XLSX.utils.book_new(),add=(n,rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);if(w)ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
@@ -453,10 +501,11 @@ async function xlsx(){if(!window.XLSX)await loadJs('https://cdnjs.cloudflare.com
  add('Dönem raporu',r1,[18,18,12,16,12,12,14,16,14]);
  const ks=CROPS.map((c,k)=>k).filter(k=>Object.values(M).some(o=>o[k]));const r2=[['Mahalle',...ks.map(k=>CROPS[k].n),'Toplam']];
  Object.keys(M).sort((a,b)=>a.localeCompare(b,'tr')).forEach(m=>{const v=ks.map(k=>M[m][k]?+(M[m][k]/1e3).toFixed(2):0);if(v.some(x=>x))r2.push([m,...v,+v.reduce((a,b)=>a+b,0).toFixed(2)])});
+ if(r2.length>1)r2.push(['TOPLAM',...r2[0].slice(1).map((_,j)=>+r2.slice(1).reduce((a,r)=>a+r[j+1],0).toFixed(2))]);
  add('Mahalle x ekin (dönüm)',r2,[20,...ks.map(()=>12),12]);
- const r3=[['İlçe','Mahalle','Ada/Parsel','Parsel alanı (m²)','Ekin','Ekim','Hasat','Verim %','Dönemle çakışıyor']];
- D.p.forEach((f,i)=>{if(!isS(i))return;(H[i]||[]).forEach(r=>r3.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],CROPS[r[0]].n,trYM(r[1]),trYM(r[2]),r[3],(r[1]<=pb&&r[2]>=pa)?'Evet':'']))});
- add('Ekim kayıtları',r3,[10,18,12,16,16,10,10,9,16]);
+ const r3=[['İlçe','Mahalle','Ada/Parsel','Parsel alanı (m²)','Ekin','Ekim','Hasat','Alan payı %','Ekili alan (dönüm)','Verim %','Dönemle çakışıyor']];
+ D.p.forEach((f,i)=>{if(!isS(i))return;(H[i]||[]).forEach(r=>r3.push([ILCE[f[1]],D.mah[f[2]],f[3],f[4],CROPS[r[0]].n,trYM(r[1]),trYM(r[2]),PAY(r),+(f[4]*PAY(r)/100/1000).toFixed(2),r[3],(r[1]<=pb&&r[2]>=pa)?'Evet':'']))});
+ add('Ekim kayıtları',r3,[10,18,12,16,16,10,10,11,16,9,16]);
  add('Ekin ayarları',[['Ekin','Süre (ay)','Net su (mm)','Ref. verim (kg/da)','Renk'],...LIVE().map(k=>[CROPS[k].n,CROPS[k].m,CROPS[k].w,CROPS[k].y,CROPS[k].c])],[18,10,12,16,10]);
  const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});return new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 const busy=(b,fn)=>async()=>{const t=b.textContent;b.disabled=true;b.textContent='Hazırlanıyor…';try{await fn()}catch(e){$('sv').textContent='Hata: '+e.message}finally{b.disabled=false;b.textContent=t}};
