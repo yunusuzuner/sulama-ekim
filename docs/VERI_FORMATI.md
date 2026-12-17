@@ -52,17 +52,18 @@ Kaynak koordinatlar ITRF96 / TM30 (EPSG:5254); dönüşüm `pyproj` ile yapılı
 
 ### Kayıt girdisi `m[kimlik]`
 ```json
-{ "h": [[ekinIndex, "2026-04", "2026-08", 85], ...] | null,
+{ "h": [[ekinIndex, "2026-04", "2026-08", 85, 60], ...] | null,
   "x": true | false | null }
 ```
 - `h`: ekim geçmişi. `ekinIndex` → `kayit/meta.P` dizisindeki sıra (silinen ekinler de yerini korur).
+  Alanlar: ekin, ekim ayı, hasat ayı, verim %, alan payı %. Alan payı (5. alan) parselin yüzde kaçına o ekinin ekildiğidir; aynı dönemde tarlanın bir kısmında bir ekin, kalanında başka ekin olabilir. 5. alanı olmayan eski kayıtlar %100 sayılır (taşıma gerekmez).
 - `x`: sulama durumunun `data.json` varsayılanından farkı (`true` = sulamaya eklendi, `false` = çıkarıldı). Varsayılana dönünce girdi silinir.
 - Parça: `shOf(kimlik) = (Σ h*31 + charCode) >>> 0 % 32`.
 
 Yazma her zaman `runTransaction` ile parçayı okuyup birleştirerek yapılır; iki kullanıcı aynı anda farklı parsellerde çalışırsa birbirini ezmez.
 
 ## 3. Dışa aktarma çıktıları
-- **CSV (parsel):** `ilce, mahalle, ada_parsel, parsel_alan_m2, ekin, ekim_ay_yil, hasat_ay_yil, verim_yuzde, net_su_mm, su_m3, ref_verim_kg_da, uretim_kg`
-- **CSV (dönem raporu):** `donem_baslangic, donem_bitis, ekin, donemde_ekili_ha, hasat_kaydi, hasat_alani_ha, ort_verim_yuzde, net_su_mm, su_m3, ref_verim_kg_da, uretim_ton`
+- **CSV (parsel):** `ilce, mahalle, ada_parsel, parsel_alan_m2, ekin, ekim_ay_yil, hasat_ay_yil, alan_payi_yuzde, ekili_alan_donum, verim_yuzde, net_su_mm, su_m3, ref_verim_kg_da, uretim_kg`
+- **CSV (dönem raporu):** `donem_baslangic, donem_bitis, ekin, donemde_ekili_donum, hasat_kaydi, hasat_alani_donum, ort_verim_yuzde, net_su_mm, su_m3, ref_verim_kg_da, uretim_ton`
 - **DXF:** TM30 koordinatlarında; her ekin ayrı katman, `PARSEL_NO` ve `EKIN_ADI` yazı katmanları.
 - **KML:** WGS84, ekin başına klasör.
