@@ -128,8 +128,8 @@ body.ro .edit{display:none!important}
 
 
   <div class="sec edit"><h2>Ekin fırçası</h2>
-   <p class="note" style="margin:0 0 8px">Ekini ve ekim ayını seçip parsellere tıklayın: parselin geçmişine yeni bir ekim kaydı eklenir (hasat = ekim + ekinin süresi). "Sulamaya dahil et / Sulamadan çıkar" fırçaları parseli sulama alanına ekler ya da çıkarır. "Parseli sıfırla" fırçası tıklanan parselin bütün ekim kayıtlarını siler (hiç ekilmemiş gibi olur).</p>
-   <div class="row" style="margin-bottom:8px"><label class="note" for="bDate">Fırça ekim ayı</label><input type="month" id="bDate" aria-label="Fırça ekim ayı"></div>
+   <p class="note" style="margin:0 0 8px">Ekini, ekim ve hasat ayını seçip parsellere tıklayın: parselin geçmişine yeni bir ekim kaydı eklenir. Hasat ayı ekin seçilince ekinin süresinden dolar; farklıysa siz değiştirin. "Sulamaya dahil et / Sulamadan çıkar" fırçaları parseli sulama alanına ekler ya da çıkarır. "Parseli sıfırla" fırçası tıklanan parselin bütün ekim kayıtlarını siler (hiç ekilmemiş gibi olur).</p>
+   <div class="pin" style="margin-bottom:8px"><label class="note" for="bDate">Fırça ekim ayı</label><input type="month" id="bDate" aria-label="Fırça ekim ayı"><label class="note" for="bHas">Hasat ayı</label><input type="month" id="bHas" aria-label="Fırça hasat ayı"></div>
    <div class="crops" id="crops"></div>
    <div class="row" style="margin-top:8px"><button id="bNone">Fırçayı kapat</button><button id="bSet">⚙ Ekin ayarları</button></div>
   </div>
@@ -150,8 +150,9 @@ body.ro .edit{display:none!important}
     <div class="row" style="margin-top:6px"><button id="bAutoM">Seçili mahalleye</button><button id="bAutoA">Tüm sulama alanına</button></div>
    </details>
    <details id="dRep" style="margin-top:10px"><summary>Dönemdeki ekinleri değiştir</summary>
-    <p class="note">Seçtiğiniz dönemle çakışan ekim kayıtları silinir; yerine aşağıdaki ekin(ler) dönemin ilk ayında ekilmiş olarak yazılır (hasat = ekim + ekinin süresi). Tarlanın bir kısmına bir ekin, kalanına başka ekin ekildiyse her ekini alan payıyla (%) girin.</p>
+    <p class="note">Seçtiğiniz dönemle çakışan ekim kayıtları silinir; yerine aşağıdaki ekin(ler) dönemin ilk ayında ekilmiş olarak yazılır. Hasat ayı ekinin süresinden dolar; farklıysa siz seçin. Tarlanın bir kısmına bir ekin, kalanına başka ekin ekildiyse her ekini alan payıyla (%) girin.</p>
     <div class="pin"><label class="note" for="rA">Başlangıç</label><input type="month" id="rA" aria-label="Değiştirilecek dönemin başlangıcı"><label class="note" for="rB">Bitiş</label><input type="month" id="rB" aria-label="Değiştirilecek dönemin bitişi"></div>
+    <div class="pin" style="margin-top:6px"><label class="note" for="rH">Hasat ayı</label><input type="month" id="rH" aria-label="Yeni ekinlerin hasat ayı"><span></span><span></span></div>
     <div class="row" style="margin-top:6px"><label class="note" for="rT">Hangi parseller</label><select id="rT" style="flex:1"><option value="sel">Seçili parsel(ler) — çoklu seçim ya da tıklanan parsel</option><option value="mah">Yukarıda seçili mahalle</option><option value="all">Tüm sulama alanı</option></select></div>
     <div id="rMix" class="mix"></div>
     <div class="row" style="margin-top:6px"><label class="note" for="rV">Verim %</label><input type="number" id="rV" min="0" max="300" step="5" value="100" style="width:80px"><button id="bRepl">Dönemdeki ekinleri değiştir</button></div>
@@ -295,7 +296,8 @@ function brushApply(ids){if(brush==null)return;
  const ek=bDate();
  if(brush===-1)return change(ids,l=>l.filter(r=>!(r[1]<=ek&&ek<=r[2])));
  if(brush===-4)return change(ids,()=>[]);
- change(ids,l=>l.some(r=>r[0]===brush&&r[1]===ek)?l:[...l,rec(brush,ek)])}
+ const h=$('bHas').value;
+ change(ids,l=>l.some(r=>r[0]===brush&&r[1]===ek)?l:[...l,hOk(ek,h)?[brush,ek,h,100,100]:rec(brush,ek)])}
 function cropBtns(){$('crops').innerHTML=LIVE().map(k=>[CROPS[k],k]).map(([c,k])=>`<button data-k="${k}" class="${brush===k?'on':''}"><span class="sw" style="background:${c.c}"></span>${esc(c.n)}</button>`).join('')+
  `<button data-k="-1" class="${brush===-1?'on':''}"><span class="sw" style="background:#fff"></span>O aydaki kaydı sil</button>`+
  `<button data-k="-4" class="${brush===-4?'on':''}"><span class="sw" style="background:repeating-linear-gradient(45deg,#fff 0 2px,#c0392b 2px 4px)"></span>Parseli sıfırla</button>`+
@@ -310,16 +312,24 @@ const nIn=(v,attr,lab)=>`<input type="number" min="0" max="300" step="5" value="
 // Ekin karışımı: aynı dönemde parselin %x'ine bir ekin, %y'sine başka ekin. Satırlar [ekinIndex, pay%].
 const mixRow=(k,p)=>`<div class="mx"><span class="sw" style="background:${CROPS[k].c}"></span>${cropSel(k,'data-mk')}<input type="number" min="1" max="100" step="5" value="${p}" data-mp aria-label="Alan payı yüzdesi"><span class="note">%</span><button type="button" data-mx aria-label="Satırı sil">×</button></div>`;
 function mixRead(el){return [...el.querySelectorAll('.mx')].map(d=>[+d.querySelector('[data-mk]').value,Math.min(100,Math.max(0,+d.querySelector('[data-mp]').value||0))]).filter(r=>r[1]>0)}
-function mixBox(el,rows){el.innerHTML=rows.map(([k,p])=>mixRow(k,p)).join('')+'<div class="row mxf"><button type="button" data-madd>+ Ekin ekle</button><span class="note" data-mt></span></div>';
+// Hasat ayı kutusu: ekim ayından ve ekin süresinden kendiliğinden dolar; kullanıcı elle seçerse o kullanılır.
+// Ekin değişince (force) yeniden önerilir; ekim değişince elle seçilen hasat ekimden önceye düşmedikçe korunur.
+const hOk=(e,h)=>okYM(e)&&okYM(h)&&h>=e;
+function linkH(eEl,hEl,dur){const fill=force=>{const e=eEl.value;if(!okYM(e))return;if(force===true||hEl.dataset.man!=='1'||!hOk(e,hEl.value)){hEl.value=addM(e,Math.max(1,dur())-1);hEl.dataset.man=''}};
+ hEl.addEventListener('change',()=>{hEl.dataset.man=okYM(hEl.value)?'1':''});eEl.addEventListener('change',()=>fill());fill(true);return fill}
+const mixDur=el=>Math.max(1,...mixRead(el).map(([k])=>CROPS[k].m));
+function mixBox(el,rows,onMix){el.innerHTML=rows.map(([k,p])=>mixRow(k,p)).join('')+'<div class="row mxf"><button type="button" data-madd>+ Ekin ekle</button><span class="note" data-mt></span></div>';
  const upd=()=>{const t=mixRead(el).reduce((a,r)=>a+r[1],0),s=el.querySelector('[data-mt]');s.textContent='Toplam pay: %'+fmt(t)+(t>100?' — %100\'ü aşıyor':'');s.style.color=t>100?'#c0392b':''};
  el.oninput=upd;
- el.onchange=e=>{if(e.target.matches('[data-mk]'))e.target.closest('.mx').querySelector('.sw').style.background=CROPS[+e.target.value].c;upd()};
+ const cb=()=>{if(onMix)onMix(true)};
+ el.onchange=e=>{if(e.target.matches('[data-mk]')){e.target.closest('.mx').querySelector('.sw').style.background=CROPS[+e.target.value].c;cb()}upd()};
  el.onclick=e=>{const t=e.target;
-  if(t.matches('[data-mx]')){if(el.querySelectorAll('.mx').length>1)t.closest('.mx').remove();upd()}
+  if(t.matches('[data-mx]')){if(el.querySelectorAll('.mx').length>1)t.closest('.mx').remove();upd();cb()}
   else if(t.matches('[data-madd]')){const cr=mixRead(el),used=cr.reduce((a,r)=>a+r[1],0),k=LIVE().find(k=>!cr.some(r=>r[0]===k))??LIVE()[0];
-   t.closest('.mxf').insertAdjacentHTML('beforebegin',mixRow(k,Math.max(5,100-used)));upd();if(POP)POP.update()}};
- upd()}
-const mixRecs=(rows,ek,v)=>rows.map(([k,p])=>rec(k,ek,v,p));
+   t.closest('.mxf').insertAdjacentHTML('beforebegin',mixRow(k,Math.max(5,100-used)));upd();cb();if(POP)POP.update()}};
+ upd();cb()}
+// h geçerliyse bütün ekinlerin hasadı h olur, değilse her ekin kendi süresinden hesaplanır
+const mixRecs=(rows,ek,v,h)=>rows.map(([k,p])=>hOk(ek,h)?[k,ek,h,v,p]:rec(k,ek,v,p));
 // Baloncuk modu açık ve tek parsel seçiliyse düzenleyici harita baloncuğunda, değilse yan panelde çizilir
 function editor(){const inB=!!POP&&!multi&&cur!=null;const box=inB?POPEL:$('info');
  if(inB)$('info').innerHTML='<span class="note">Parsel bilgisi haritadaki baloncukta. Baloncuk modunu kapatırsanız burada görünür.</span>';
@@ -336,17 +346,17 @@ function editor0(box){
   if(br)br.onclick=()=>confirm2(br,br.dataset.l,()=>change(tg,()=>[]))};
  const T=tg.filter(isS);if(!T.length){box.innerHTML=head;wire();return}
  const k0=(brush!=null&&brush>=0)?brush:LIVE()[0],ek0=bDate();
- const form=`<div style="margin-top:10px;font-weight:700">Yeni ekim kaydı</div><div class="pin" style="margin-top:4px"><label class="note" for="nE">Ekim</label>${mIn(ek0,'id="nE"','Ekim ayı')}<label class="note" for="nV">Verim %</label><input type="number" id="nV" min="0" max="300" step="5" value="100" style="width:100%;min-height:34px;padding:2px 6px;text-align:right;font-size:14px"></div>`+
-  `<div id="nMix" class="mix"></div><p class="note" style="margin:4px 0">Tarlanın bir kısmına bir ekin, kalanına başka ekin ekildiyse "+ Ekin ekle" ile her ekini alan payıyla (%) girin. Hasat = ekim + ekinin süresi; eklendikten sonra geçmişten değiştirilebilir.</p>`+
-  `<div class="row"><button id="bAddRec">${multi?'Seçili '+fmt(T.length)+' parsele ekle':'Kaydı ekle'}</button></div>`;
+ const form=`<div style="margin-top:10px;font-weight:700">Yeni ekim kaydı</div><div class="pin" style="margin-top:4px"><label class="note" for="nE">Ekim</label>${mIn(ek0,'id="nE"','Ekim ayı')}<label class="note" for="nH">Hasat</label>${mIn('','id="nH"','Hasat ayı')}</div>`+
+  `<div id="nMix" class="mix"></div><p class="note" style="margin:4px 0">Hasat ayı ekinin süresinden kendiliğinden dolar; farklıysa siz seçin. Tarlanın bir kısmına bir ekin, kalanına başka ekin ekildiyse "+ Ekin ekle" ile her ekini alan payıyla (%) girin; seçilen hasat ayı hepsine uygulanır.</p>`+
+  `<div class="row"><label class="note" for="nV">Verim %</label><input type="number" id="nV" min="0" max="300" step="5" value="100" style="width:80px;min-height:34px;padding:2px 6px;text-align:right;font-size:14px"><button id="bAddRec">${multi?'Seçili '+fmt(T.length)+' parsele ekle':'Kaydı ekle'}</button></div>`;
  let tbl='';
  if(!multi){const l=H[cur]||[];
   tbl=`<div style="margin-top:10px;font-weight:700">Ekim geçmişi (${l.length} kayıt)</div>`+(l.length?l.map((r,j)=>`<div class="rec"${(()=>{const [a,b]=per();return r[1]<=b&&r[2]>=a})()?' style="background:color-mix(in srgb,'+CROPS[r[0]].c+' 22%,transparent)"':''}><div class="r1"><span class="sw" style="background:${CROPS[r[0]].c}"></span>${cropSel(r[0],`data-j="${j}" data-f="0"`)}<button data-del="${j}" aria-label="Kaydı sil">×</button></div><div class="r2"><label class="note">Ekim</label>${mIn(r[1],`data-j="${j}" data-f="1"`,'Ekim ayı')}<label class="note">Hasat</label>${mIn(r[2],`data-j="${j}" data-f="2"`,'Hasat ayı')}</div><div class="r2"><label class="note">Alan payı %</label>${nIn(PAY(r),`data-j="${j}" data-f="4" max="100"`,'Alan payı yüzdesi')}<label class="note">Verim %</label>${nIn(r[3],`data-j="${j}" data-f="3"`,'Verim yüzdesi')}</div></div>`).join(''):'<p class="note" style="margin:4px 0">Henüz kayıt yok.</p>')+
    (overlaps(l)?'<p class="note" style="color:#c0392b;margin:4px 0">Uyarı: aynı ayda tarlada olan kayıtların alan payı toplamı %100\'ü aşıyor.</p>':'')+
    (l.some(r=>r[2]<r[1])?'<p class="note" style="color:#c0392b;margin:4px 0">Uyarı: hasadı ekimden önce olan kayıt var.</p>':'')}
  box.innerHTML=head+tbl+form;wire();
- mixBox($('nMix'),[[k0,100]]);
- $('bAddRec').onclick=()=>{const e=$('nE').value,v=Math.max(0,+$('nV').value||0),rows=mixRead($('nMix'));if(!okYM(e)){$('nE').focus();return}if(!rows.length)return;change(T,l=>[...l,...mixRecs(rows,e,v)])};
+ mixBox($('nMix'),[[k0,100]],linkH($('nE'),$('nH'),()=>mixDur($('nMix'))));
+ $('bAddRec').onclick=()=>{const e=$('nE').value,h=$('nH').value,v=Math.max(0,+$('nV').value||0),rows=mixRead($('nMix'));if(!okYM(e)){$('nE').focus();return}if(!hOk(e,h)){$('nH').focus();return}if(!rows.length)return;change(T,l=>[...l,...mixRecs(rows,e,v,h)])};
  box.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{const j=+el.dataset.j,f=+el.dataset.f;const val=f===1||f===2?el.value:f===4?Math.min(100,Math.max(1,+el.value||100)):Math.max(0,+el.value||0);if((f===1||f===2)&&!okYM(val))return;
   change([cur],l=>{l[j][f]=val;if(f===0||f===1){}return l})});
  box.querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>change([cur],l=>{l.splice(+el.dataset.del,1);return l}))}
@@ -401,13 +411,20 @@ $('pPlay').onclick=()=>{if(PLAY)return stopPlay();
  PLAY=setInterval(()=>{mv(step());const all=Object.values(H).flat();const mx=all.length?all.reduce((a,r)=>r[2]>a?r[2]:a,'0000-01'):VD;if(per()[0]>mx){mv(-step());stopPlay()}setPer()},1400)};
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key==='ArrowLeft')$('pPrev').click();if(e.key==='ArrowRight')$('pNext').click()});
 
-$('crops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=+b.dataset.k;cropBtns();map.getContainer().style.cursor='crosshair';editor()});
+const fillB=linkH($('bDate'),$('bHas'),()=>brush!=null&&brush>=0?CROPS[brush].m:1);
+$('crops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=+b.dataset.k;cropBtns();if(brush>=0)fillB(true);map.getContainer().style.cursor='crosshair';editor()});
 $('bNone').onclick=()=>{brush=null;cropBtns();map.getContainer().style.cursor=''};
 $('bMulti').onclick=e=>{multi=!multi;e.target.textContent='Çoklu seçim: '+(multi?'açık':'kapalı');e.target.classList.toggle('on',multi);e.target.setAttribute('aria-pressed',multi);if(multi)closeBub();if(!multi){const o=[...SEL];SEL.clear();restyle(o)}editor()};
 $('bSelClr').onclick=()=>{const o=[...SEL];SEL.clear();restyle(o);editor()};
 $('bMah').onclick=()=>{const m=+$('sMah').value,k=+$('sCrop').value,ek=bDate();change(D.p.map((f,i)=>i).filter(i=>D.p[i][2]===m),l=>[...l,rec(k,ek)])};
 // Dönemdeki ekinleri değiştir: dönemle çakışan kayıtları sil, yerine seçilen ekin karışımını dönem başına yaz
-$('dRep').addEventListener('toggle',()=>{if(!$('dRep').open)return;const [a,b]=per();$('rA').value=a;$('rB').value=b;$('rMsg').textContent='';if(!$('rMix').children.length)mixBox($('rMix'),[[LIVE()[0],100]])});
+// Yeni ekinler dönemin ilk ayında (rA ya da rB'den küçüğü) ekilir; hasat kutusu ona bağlı
+const rEk=()=>{const a=$('rA').value,b=$('rB').value;return okYM(a)&&okYM(b)&&b<a?b:a};
+let fillR=null;
+$('dRep').addEventListener('toggle',()=>{if(!$('dRep').open)return;const [a,b]=per();$('rA').value=a;$('rB').value=b;$('rMsg').textContent='';
+ if(!fillR){const ek=document.createElement('input');ek.type='month';ek.hidden=true;$('rH').after(ek);const sync=()=>{ek.value=rEk();ek.dispatchEvent(new Event('change'))};
+  $('rA').addEventListener('change',sync);$('rB').addEventListener('change',sync);ek.value=rEk();fillR=linkH(ek,$('rH'),()=>mixDur($('rMix')));fillR.sync=sync}
+ fillR.sync();if(!$('rMix').children.length)mixBox($('rMix'),[[LIVE()[0],100]],fillR)});
 function replTargets(){const t=$('rT').value;
  if(t==='sel')return multi?[...SEL]:(cur!=null?[cur]:[]);
  if(t==='mah'){const m=+$('sMah').value;return D.p.map((f,i)=>i).filter(i=>D.p[i][2]===m)}
@@ -417,7 +434,8 @@ $('bRepl').onclick=()=>{const a=$('rA').value,b=$('rB').value,msg=s=>{$('rMsg').
  const [pa,pb]=a<=b?[a,b]:[b,a],rows=mixRead($('rMix')),v=Math.max(0,+$('rV').value||0);
  if(!rows.length)return msg('En az bir ekin girin.');
  const ids=replTargets().filter(isS);if(!ids.length)return msg($('rT').value==='sel'?'Önce haritada parsel seçin (tek tıklama ya da çoklu seçim).':'Hedefte sulama alanında parsel yok.');
- const go=()=>{change(ids,l=>[...l.filter(r=>!(r[1]<=pb&&r[2]>=pa)),...mixRecs(rows,pa,v)]);
+ const h=$('rH').value;if(!hOk(pa,h))return msg('Hasat ayı ekim ayından ('+trYM(pa)+') önce olamaz.');
+ const go=()=>{change(ids,l=>[...l.filter(r=>!(r[1]<=pb&&r[2]>=pa)),...mixRecs(rows,pa,v,h)]);
   msg(fmt(ids.length)+' parselde '+trYM(pa)+' – '+trYM(pb)+' dönemindeki ekinler değiştirildi. Geri almak için "Geri al".')};
  if(ids.length>1){if($('bRepl').dataset.c!=='1')msg(fmt(ids.length)+' parselin '+trYM(pa)+' – '+trYM(pb)+' dönemindeki kayıtları değişecek. Onay için tekrar basın.');confirm2($('bRepl'),'Dönemdeki ekinleri değiştir',go)}else go()};
 $('bAutoM').onclick=()=>auto(+$('sMah').value);
