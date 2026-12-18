@@ -6,6 +6,8 @@ Bu dosya Claude Code'un her oturumda okuduğu proje bağlamıdır. Değişiklik 
 Kocaeli İSU — Kandıra/İzmit sulama alanı (MSUYU sulama hatları çevresi) için parsel bazında **ekim geçmişi takip haritası**.
 - Harita üzerinde kadastro parselleri; sulama alanı = **seçili (sulanan) parseller**. Parsel sulamaya eklenip çıkarılabilir.
 - Her parsel için ekim geçmişi: ekin, ekim ay/yıl, hasat ay/yıl, verim %, alan payı %. Bir parselde birden çok kayıt tutulur; aynı dönemde tarlanın bölümlerine farklı ekinler (pay %) girilebilir. Alanlar dönüm (da) cinsinden gösterilir.
+- Çoklu hasat: aynı ekim x kez hasat edilebilir. Çok yıllık bitkiler (fındık, ceviz…) dikim tarihiyle bir kez girilir, her yıl otomatik hasat sayılır.
+- Haritada sorgu: ekine göre, ekili olmayan, hasat edilen vb. parselleri açık bırakır; sonuç çoklu seçime aktarılabilir.
 - Dönem seçimi (ay / 3 aylık çeyrek / yıl / özel aralık), döneme göre renklendirme, dönemler arası gezinme ve oynatma.
 - Dönem raporu: ekin bazında ekili alan, hasat, ortalama verim, su ihtiyacı (net su mm → m³), üretim (ton); mahalle × ekin tablosu.
 - Ayar penceresi: ekin listesi eklenir/silinir; her ekin için renk, net su ihtiyacı (mm), referans verim (kg/da), süre (ay).
@@ -37,10 +39,10 @@ Kocaeli İSU — Kandıra/İzmit sulama alanı (MSUYU sulama hatları çevresi) 
 - **Harita:** Leaflet, `L.canvas` renderer (40 bin poligon için). Altlık: ESRI World Imagery + etiket katmanları (ücretsiz hibrit). OpenStreetMap katmanı kullanıcı isteğiyle kaldırıldı (yüklenmiyordu).
 - **Veri:** Açılışta `veri/meta` okunur, `veri/p0..p{n-1}` parçaları (her biri ≤900 KB string) birleştirilip `JSON.parse` edilir → `D`.
 - **Durum:**
-  - `H[i] = [[ekinIndex, 'YYYY-MM' ekim, 'YYYY-MM' hasat, verim%, pay%], ...]` → parsel i'nin ekim geçmişi. `pay%` (alan payı) isteğe bağlı; yoksa 100 (`PAY(r)`). Raporlarda alan = parsel alanı × pay/100.
+  - `H[i] = [[ekinIndex, 'YYYY-MM' ekim, 'YYYY-MM' hasat, verim%, pay%, hasatSayısı, dikim], ...]` → parsel i'nin ekim geçmişi. `pay%` (alan payı) isteğe bağlı; yoksa 100 (`PAY(r)`). Raporlarda alan = parsel alanı × pay/100. `hasatSayısı` yoksa 1 (`HN(r)`); `dikim` 1/2 ise çok yıllık kayıt (`PER(r)`), bitişi `OPEN`='9999-12' ise hâlâ dikili. Dönem hasatları `harv(r,pa,pb)` ile hesaplanır.
   - `X[i] = true|false` → parselin sulama durumunun veri dosyasındaki varsayılandan (`p[i][0]===1`) farkı.
-  - `CROPS = [{n ad, c renk, w net su mm, y ref verim kg/da, m süre ay, del silindi}]` → ekin listesi. Silinen ekin kayıtlar bozulmasın diye `del` ile işaretlenir, dizi indeksleri korunur.
-- **Senkron:** Kayıtlar `kayit/s0..s31` (32 parça). Parça seçimi: parsel kimliğinin (`p[i][6]`, ör. `K1299`) hash'i (`shOf`). Her değişiklik 1,2 s gecikmeyle (`save` → `push`) **transaction** ile parçaya birleştirilir; `kayit/meta.P` ekin parametreleridir. `onSnapshot` ile başka kullanıcının değişikliği canlı gelir.
+  - `CROPS = [{n ad, c renk, w net su mm, y ref verim kg/da, m süre ay, del silindi, hn hasat sayısı, pr çok yıllık, hm hasat ayı, fy ilk hasat yılı}]` → ekin listesi. Silinen ekin kayıtlar bozulmasın diye `del` ile işaretlenir, dizi indeksleri korunur.
+- **Senkron:** Kayıtlar `kayit/s0..s31` (32 parça). Parça seçimi: parsel kimliğinin (`p[i][6]`, ör. `K1299`) hash'i (`shOf`). Her değişiklik 1,2 s gecikmeyle (`save` → `push`) **transaction** ile parçaya birleştirilir; `kayit/meta.P` ekin parametreleri, `kayit/meta2.E` çoklu hasat/çok yıllık ayarlarıdır (eski sürüm sayfalar `meta`'yı ezebildiği için ayrı). `onSnapshot` ile başka kullanıcının değişikliği canlı gelir.
 - **Geri alma:** `hist` (son 50 adım).
 - **Kullanıcılar:** Kullanıcı adı → `kullaniciadi@sulama.local` e-postası. Yönetici yeni kullanıcıyı ikincil bir Firebase app örneğiyle oluşturur (kendi oturumu düşmesin diye). İlk kurulum `ayar/kurulum` belgesi yoksa yapılır.
 
@@ -51,7 +53,8 @@ Kocaeli İSU — Kandıra/İzmit sulama alanı (MSUYU sulama hatları çevresi) 
 4. Alan taramaları şeffaf; şeffaflık kaydırıcısı var.
 5. Ekim kaydı ay/yıl hassasiyetinde (gün yok).
 6. İlk kullanıcı `admin`. Yönetici yeni kullanıcı tanımlar, rol verir, pasif yapar.
-7. Sulama alanının kuzey ucunun ötesi Sakarya ilinde; o bölgenin kadastrosu yok (eksik değil, kapsam dışı).
+7. Referans verim (kg/da) **bir hasat** içindir; su ihtiyacı sezon/yıl toplamıdır. Çok yıllıkta verimsiz ilk yıllar ekin ayarından gelir (su sayılır, üretim sayılmaz). Eski çok yıllık kayıtlar kendiliğinden çevrilmez.
+8. Sulama alanının kuzey ucunun ötesi Sakarya ilinde; o bölgenin kadastrosu yok (eksik değil, kapsam dışı).
 
 ## Güvenlik kuralları (değiştirme)
 - **Parsel/kadastro verisi herkese açık GitHub deposuna konmaz.** `veri/`, `yerel/` git dışıdır; veri yalnız Firestore'da, yalnız giriş yapmış etkin kullanıcılara açıktır.
