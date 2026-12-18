@@ -53,6 +53,8 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}
 .note{font-size:12px;color:var(--mut)}
 #load{position:absolute;z-index:999;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--line);padding:14px 18px;border-radius:10px;font-weight:600}
 .leaflet-container{font:inherit}
+.glow{pointer-events:none}.glow canvas{pointer-events:none!important;animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{50%{opacity:.55}}
 #qBadge{position:absolute;z-index:900;bottom:34px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;width:max-content;max-width:calc(100% - 24px);background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 4px 4px 12px;font-size:14px;font-weight:600}
 #qBadge[hidden]{display:none}#qBadge button{min-height:30px;padding:0 9px;background:transparent;color:inherit;border:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips[hidden]{display:none}.chips button{min-height:34px;padding:2px 10px;font-size:14px}.chips button.on{outline:3px solid var(--acc);background:var(--card);color:var(--ink)}
@@ -308,6 +310,19 @@ function style0(i){const f=D.p[i],s=SEL.has(i);
  if(s)return {renderer:R,weight:3,color:'#00e5ff',fill:true,fillOpacity:0,dashArray:null};
  if(f[0]===2)return {renderer:R,weight:.7,color:'#c4561f',fill:true,fillOpacity:0,dashArray:'3 3'};
  return {renderer:R,weight:.5,color:'#8f9a8e',fill:true,fillOpacity:0,dashArray:null}}
+// Parlama: sorgu sonucu sarı, ekin girmek için seçilen parsel(ler) turkuaz. Her küme tek çok parçalı poligon olarak,
+// tıklamayı engellemeyen ayrı bir katmanda üst üste üç çizgiyle (geniş saydam → ince parlak) çizilir.
+const GLOW={};
+[['sorgu','#ffe100',440],['secim','#00e5ff',450]].forEach(([n,c,z])=>{const pn=map.createPane('glow-'+n);pn.classList.add('glow');pn.style.zIndex=z;GLOW[n]={c,ids:[],g:L.layerGroup().addTo(map),r:L.canvas({pane:'glow-'+n,padding:.3})}});
+function drawGlow(n){const G=GLOW[n],z=map.getZoom(),k=z>=15?1:z>=13?.6:.35;G.g.clearLayers();if(!G.ids.length)return;
+ const ll=G.ids.map(i=>PL[i].getLatLngs());
+ [[16,.25],[9,.5],[3.5,1]].forEach(([w,o])=>L.polygon(ll,{renderer:G.r,pane:'glow-'+n,interactive:false,fill:false,color:G.c,weight:Math.max(1.5,w*k),opacity:o}).addTo(G.g))}
+function setGlow(n,ids){const o=GLOW[n].ids;if(o.length===ids.length&&o.every((v,j)=>v===ids[j]))return;GLOW[n].ids=ids;drawGlow(n)}
+// Seçili parsel sorgu sonucunda da varsa yalnız turkuaz görünür (renkler karışmasın)
+let QHITS=[];
+const glowSel=()=>{if(!D)return;const s=(multi?[...SEL]:cur!=null&&vis(cur)?[cur]:[]).filter(i=>PL[i]),S=new Set(s);setGlow('secim',s);setGlow('sorgu',S.size?QHITS.filter(i=>!S.has(i)):QHITS)};
+const glowQ=()=>{if(D)QHITS=QF.m?qIds().filter(i=>PL[i]&&vis(i)):[];glowSel()};
+map.on('zoomend',()=>Object.keys(GLOW).forEach(drawGlow));
 function restyle(ids){ids.forEach(i=>PL[i]&&PL[i].setStyle(style(i)))}
 const PARAMS=()=>JSON.stringify(CROPS.map(c=>[c.w,c.y,c.m,c.n,c.c,c.del?1:0]));
 const EXTS=()=>JSON.stringify(CROPS.map(c=>[c.hn,c.pr,c.hm,c.fy]));
@@ -408,7 +423,7 @@ const needH=rows=>rows.some(([k])=>!CROPS[k].pr);
 function recNote(r){if(PER(r)){const c=CROPS[r[0]],f=harv(r,r[1],(+r[1].slice(0,4)+c.fy+2)+'-12').find(e=>e.h);return (f?'İlk hasat '+trYM(f.t)+', sonra her yıl '+AYLAR[c.hm-1]+'.':'Sökümden önce hasat yok.')+(r[2]===OPEN?' Hâlâ dikili.':'')}
  return HN(r)>1&&r[2]>=r[1]?'Hasatlar: '+harv(r,'0000-01',OPEN).map(e=>trYM(e.t)).join(' · '):''}
 // Baloncuk modu açık ve tek parsel seçiliyse düzenleyici harita baloncuğunda, değilse yan panelde çizilir
-function editor(){const inB=!!POP&&!multi&&cur!=null;const box=inB?POPEL:$('info');
+function editor(){glowSel();const inB=!!POP&&!multi&&cur!=null;const box=inB?POPEL:$('info');
  if(inB)$('info').innerHTML='<span class="note">Parsel bilgisi haritadaki baloncukta. Baloncuk modunu kapatırsanız burada görünür.</span>';
  editor0(box);if(inB)POP.update()}
 function editor0(box){
@@ -465,7 +480,7 @@ function summary(){const [pa,pb]=per();const S=CROPS.map(()=>({n:0,a:0,vw:0,ea:0
 // Harita sorgusu arayüzü
 function qChips(){$('qK').innerHTML=LIVE().map(k=>`<button type="button" data-q="${k}" class="${QF.ks.includes(k)?'on':''}" aria-pressed="${QF.ks.includes(k)}"><span class="sw" style="background:${CROPS[k].c}"></span>${esc(CROPS[k].n)}</button>`).join('')}
 const qIds=()=>qNeed()?[]:D.p.map((f,i)=>i).filter(i=>isS(i)&&qHit(i));
-function qStat(){if(!D)return;const on=!!QF.m;$('qMore').hidden=!on;$('qBadge').hidden=!on;$('qK').hidden=!(QF.m==='ekin'||QF.m==='degil');if(!on)return;
+function qStat(){if(!D)return;glowQ();const on=!!QF.m;$('qMore').hidden=!on;$('qBadge').hidden=!on;$('qK').hidden=!(QF.m==='ekin'||QF.m==='degil');if(!on)return;
  const need=qNeed(),ids=need?[]:qIds(),t=need?'Yukarıdan en az bir ekin seçin.':fmt(ids.length)+' parsel · '+fmt(ids.reduce((a,i)=>a+D.p[i][4],0)/1e3,0)+' dönüm';
  $('qR').textContent=t;const o=$('qM').selectedOptions[0].textContent,ad=QF.ks.map(k=>CROPS[k].n).join(', ');
  $('qBT').textContent=(need?o:(QF.m==='ekin'?ad+' ekili':QF.m==='degil'?ad+' ekili değil':o)+' · '+perLab())+' · '+(need?'ekin seçin':t)}
@@ -515,7 +530,7 @@ const fillB=linkH($('bDate'),$('bHas'),()=>brush!=null&&brush>=0?CROPS[brush].m:
 $('crops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;brush=+b.dataset.k;cropBtns();if(brush>=0){fillB(true);$('bN').value=CROPS[brush].hn}brushUI();map.getContainer().style.cursor='crosshair';editor()});
 $('bNone').onclick=()=>{brush=null;cropBtns();brushUI();map.getContainer().style.cursor=''};
 $('bMulti').onclick=e=>{multi=!multi;e.target.textContent='Çoklu seçim: '+(multi?'açık':'kapalı');e.target.classList.toggle('on',multi);e.target.setAttribute('aria-pressed',multi);if(multi)closeBub();if(!multi){const o=[...SEL];SEL.clear();restyle(o)}editor()};
-$('bSelClr').onclick=()=>{const o=[...SEL];SEL.clear();restyle(o);editor()};
+$('bSelClr').onclick=()=>{const o=[...SEL];SEL.clear();cur=null;closeBub();restyle(o);editor()};
 $('bMah').onclick=()=>{const m=+$('sMah').value,k=+$('sCrop').value,ek=bDate();change(D.p.map((f,i)=>i).filter(i=>D.p[i][2]===m),l=>[...l,rec(k,ek)])};
 // Dönemdeki ekinleri değiştir: dönemle çakışan kayıtları sil, yerine seçilen ekin karışımını dönem başına yaz
 // Yeni ekinler dönemin ilk ayında (rA ya da rB'den küçüğü) ekilir; hasat kutusu ona bağlı
@@ -717,7 +732,7 @@ function START(){veriYukle().then(d=>{D=d;load();
  map.fitBounds(L.featureGroup(D.p.map((f,i)=>i).filter(i=>D.p[i][0]===1).map(i=>PL[i])).getBounds());
  order.forEach(k=>typeof lyrs[k]!=='string'&&lyrs[k].addTo(map));
  $('lyr').innerHTML=order.map((k,j)=>`<label><input type="checkbox" checked data-l="${j}">${esc(k)}</label>`).join('');
- $('lyr').addEventListener('change',e=>{const k=order[+e.target.dataset.l],L_=lyrs[k],on=e.target.checked;if(L_==='S'||L_==='O'){if(L_==='S')SHS=on;else SHO=on;PL.forEach((p,i)=>p.setStyle(style(i)))}else if(on)L_.addTo(map);else map.removeLayer(L_)});
+ $('lyr').addEventListener('change',e=>{const k=order[+e.target.dataset.l],L_=lyrs[k],on=e.target.checked;if(L_==='S'||L_==='O'){if(L_==='S')SHS=on;else SHO=on;PL.forEach((p,i)=>p.setStyle(style(i)));glowQ()}else if(on)L_.addTo(map);else map.removeLayer(L_)});
  $('qH').innerHTML='<option value="-1">Tümü</option>'+D.mah.map((m,i)=>[m,i]).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([m,i])=>`<option value="${i}">${esc(m)}</option>`).join('');
  $('sMah').innerHTML=D.mah.map((m,i)=>[m,i]).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(([m,i])=>`<option value="${i}">${esc(m)}</option>`).join('');
  cropBtns();pctTable();setPer();$('load').remove();
